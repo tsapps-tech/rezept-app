@@ -1,6 +1,7 @@
 import { createDb } from './db'
 import { addDays } from './days'
 import { recipeSnapshot, toSums } from './nutrition'
+import { parseIngredient } from './ingredients'
 import { collectNeeds, syncItems, toggled } from './shopping'
 import type {
   Base, Day, DiaryEntry, Food, Goal, Id, Image, Meal, Nutrients, PlanEntry, Recipe, ShoppingItem, Weight,
@@ -10,6 +11,7 @@ import type {
 export const db = createDb()
 
 interface Records {
+  foods: Food
   recipes: Recipe
   images: Image
   diary: DiaryEntry
@@ -18,7 +20,7 @@ interface Records {
   plan: PlanEntry
   shopping: ShoppingItem
 }
-type Change = { [K in keyof Records]: [K, Records[K]] }[keyof Records]
+export type Change = { [K in keyof Records]: [K, Records[K]] }[keyof Records]
 
 /** Zeitpunkt der ersten Änderung, die in keiner Sicherung steckt. */
 const UNSAVED_SINCE = 'ungesichertSeit'
@@ -173,9 +175,13 @@ export async function syncShopping(today: Day): Promise<void> {
 
 export const toggleItem = (item: ShoppingItem) => save(['shopping', toggled(item)])
 
-export async function addShoppingItem(name: string) {
+/** Versteht auch „2 Packungen Milch“. */
+export async function addShoppingItem(text: string) {
   const base = newBase()
-  await save(['shopping', { ...base, name, origin: 'manual', mergeKey: `eigen|${base.id}`, planEntryIds: [], checked: false }])
+  const { name, amount, amountMax, unit, note } = parseIngredient(text)
+  await save(['shopping', {
+    ...base, name: note ? `${name}, ${note}` : name, amount: amountMax ?? amount, unit, origin: 'manual', mergeKey: `eigen|${base.id}`, planEntryIds: [], checked: false,
+  }])
 }
 
 // ---------- Gewicht und Ziele ----------

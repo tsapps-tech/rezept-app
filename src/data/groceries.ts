@@ -4,6 +4,7 @@
  * Die App verlinkt nur. Angebote auszulesen oder zu speichern erlauben die Nutzungsbedingungen nicht.
  *
  * Schreibweise: Seite: Name/Mehrzahl | weiterer Name/Mehrzahl. Ohne Namen gilt der Name der Seite.
+ * „-“ statt einer Seite: nur für die Abteilung, eine Angebotsseite ist nicht bekannt.
  */
 const PRODUCE = `
 Kartoffeln: Kartoffel/Kartoffeln|Pellkartoffel/Pellkartoffeln
@@ -68,6 +69,9 @@ Mango: Mango/Mangos
 Avocado: Avocado/Avocados
 Granatapfel: Granatapfel/Granatäpfel|Granatapfelkerne
 Wassermelone: Wassermelone/Wassermelonen
+-: Birne/Birnen|Kiwi/Kiwis|Ananas|Pfirsich/Pfirsiche|Nektarine/Nektarinen|Aprikose/Aprikosen|Brombeere/Brombeeren|Melone/Melonen
+-: Staudensellerie|Knollensellerie|Sellerie|Fenchel|Kohlrabi|Weißkohl|Rotkohl|Rosenkohl|Wirsing|Chinakohl|Spitzkohl|Pak Choi|Pastinake/Pastinaken|Radieschen|Rucola|Römersalat|Romanasalat|Maiskolben
+-: Petersilie|Basilikum|Schnittlauch|Koriander|Dill|Minze|Rosmarin|Thymian|Kresse|Zitronengras
 Obst
 Gemuese: Gemüse|Suppengemüse|Suppengrün
 `
@@ -136,6 +140,7 @@ Kabeljau
 Forelle: Forelle/Forellen
 Muscheln: Muschel/Muscheln
 Miesmuscheln: Miesmuschel/Miesmuscheln
+-: Buttermilch|Schmand|Crème fraîche|Saure Sahne|Kefir|Hefe|Speck|Räucherlachs|Räuchertofu|Tempeh
 Fisch
 `
 const STAPLES = `
@@ -232,11 +237,15 @@ Kaffeebohnen
 Cola
 Bier
 Gluehwein: Glühwein
+-: Pfeffer|Paprikapulver|Currypulver|Curry|Zimt|Muskat|Muskatnuss|Oregano|Kreuzkümmel|Cumin|Garam Masala|Ras el-Hanout|Lorbeerblatt/Lorbeerblätter|Chiliflocken|Chilipulver
+-: Backpulver|Trockenhefe|Vanillezucker|Vanilleextrakt|Puderzucker|brauner Zucker|Speisestärke|Kakao|Kakaopulver
+-: Gemüsebrühe|Hühnerbrühe|Rinderbrühe|Tomatenmark|passierte Tomaten|getrocknete Tomaten|Sojasauce|Sojasoße|Fischsauce|Tahini|Pesto|Kapern|Oliven|Mais
+-: Couscous|Bulgur|Quinoa|Sesam|Leinsamen|Chiasamen|Rosinen|Kokosraspeln|weiße Bohnen|schwarze Bohnen|Rotwein|Weißwein
 `
 
 export const AISLES = ['Gemüse und Obst', 'Kühlregal, Fleisch und Fisch', 'Vorrat und Getränke', 'Weiteres'] as const
 export type Aisle = (typeof AISLES)[number]
-interface Grocery { name: string; page: string; aisle: Aisle }
+interface Grocery { name: string; page?: string; aisle: Aisle }
 
 const key = (text: string) => text.toLocaleLowerCase('de').replace(/\([^)]*\)/g, ' ').replace(/[^\p{L}\d-]+/gu, ' ').trim()
 
@@ -246,13 +255,13 @@ const groceries = new Map<string, Grocery>()
     const [page, names = page] = line.split(': ')
     for (const pair of names.split('|')) {
       const forms = pair.split('/')
-      for (const form of forms) groceries.set(key(form), { name: forms.at(-1)!, page, aisle: AISLES[index] })
+      for (const form of forms) groceries.set(key(form), { name: forms.at(-1)!, page: page === '-' ? undefined : page, aisle: AISLES[index] })
     }
   }
 })
 
 /** Aufgezählt wird fürs Prüfen in den Tests. */
-export const allPages = () => [...new Set([...groceries.values()].map((grocery) => grocery.page))]
+export const allPages = () => [...new Set([...groceries.values()].map((grocery) => grocery.page))].filter((page) => page !== undefined)
 
 /** Findet auch „frischer Blattspinat“ oder „Butter zum Braten“, aber nicht „Butterkeks“. */
 function find(name: string): Grocery | undefined {

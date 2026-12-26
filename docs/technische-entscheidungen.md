@@ -34,7 +34,7 @@ Der vollständige Plan steht in [datenmodell.md](datenmodell.md).
 
 ## 4. Grundgerüst (26.12.2026)
 
-- **Umfang:** Heute, Rezepte, Tagebuch, Plan, Verlauf, Ziele und Sicherung arbeiten mit echten Eingaben. Beispieldaten gibt es nicht. Zutaten, Kochmodus, Import, Barcode, Lebensmittelsuche und Einkaufsliste kommen später (Einkaufsliste: siehe 5).
+- **Umfang:** Heute, Rezepte, Tagebuch, Plan, Verlauf, Ziele und Sicherung arbeiten mit echten Eingaben. Beispieldaten gibt es nicht. Zutaten, Kochmodus, Import, Barcode, Lebensmittelsuche und Einkaufsliste kommen später (Einkaufsliste: siehe 6).
 - **Navigation:** Eigener kleiner Router über den Adressteil nach `#`, weil GitHub Pages nur eine Seite ausliefert. Beim Öffnen eines Rezepts wächst das Foto aus der Karte (View Transitions).
 - **Rezepte im Speicher:** Alle Rezepte werden beim Start geladen, Fotos erst bei Bedarf. Das ist bei einigen hundert Rezepten unproblematisch.
 - **Darstellung (Hell/Dunkel):** Liegt in `localStorage` statt in der Datenbank, damit die Farben vor dem ersten Bild stimmen. Sie ist deshalb nicht in der Sicherung.
@@ -43,7 +43,18 @@ Der vollständige Plan steht in [datenmodell.md](datenmodell.md).
 - **Neue Bausteine:** fflate (MIT), lucide-react (ISC). Nur zum Testen: vitest (MIT), fake-indexeddb (Apache 2.0).
 - **Voraussetzung:** Safari ab 17.5, Chrome und Edge ab 123, Firefox ab 125 wegen `light-dark()` und Popover.
 
-## 5. Einkaufsliste und Angebote (26.12.2026)
+## 5. Zutaten und berechnete Nährwerte (26.12.2026)
+
+- **Struktur:** Unverändert Version 1. `Ingredient` und `Step` gab es schon, bestehende Rezepte brauchen keinen Umbau und behalten ihre eingetragenen Werte.
+- **Zeilenleser:** `src/data/ingredients.ts` zerlegt „2 EL Olivenöl“ in Menge, Einheit und Name. Auch der Import nutzt ihn.
+- **Häufige Zutaten:** `src/data/catalog.ts` enthält Schreibweisen, Bild, übliche Gewichte und BLS-Schlüssel. Nur eindeutige Namen bekommen automatisch Nährwerte. „Gekochte“ oder „getrocknete“ Zutaten bleiben offen, wenn es keinen eigenen Eintrag gibt.
+- **Gewichte:** „1 Zwiebel“ oder „2 EL“ rechnet die App mit üblichen Küchenwerten um. Das sind eigene Schätzungen, das Ergebnis trägt „ca.“. Der Nutzer kann jedes Gewicht überschreiben. Ist kein Gewicht bekannt, fehlt die Zutat in der Summe („mind.“).
+- **Salz und Wasser ohne Menge** zählen mit 0 kcal, weil das bei jeder Menge stimmt. Der Salzwert selbst gilt dann als fehlend.
+- **Annahmen:** Hülsenfrüchte ohne den Zusatz „getrocknet“ gelten als Dosenware, außer Linsen. „Milch“ ist Vollmilch, „Käse“ ist Gouda. Welches Lebensmittel zählt, steht beim Antippen der Zutat.
+- **Nährwertdatei:** `scripts/build-bls.py` baut `public/bls.json` aus dem BLS 4.0 (1,1 MB, komprimiert 0,4 MB). Sie wird erst im Editor geladen und liegt für offline im App-Speicher. Gemischtes Hackfleisch fehlt im BLS und ist der als geschätzt markierte Mittelwert aus Rind und Schwein. Die meisten getrockneten Gewürze fehlen im BLS ganz.
+- **Bilder:** Fluent Emoji von Microsoft (MIT), verkleinert, zusammen 0,2 MB. Ohne passendes Bild steht der Anfangsbuchstabe da.
+
+## 6. Einkaufsliste und Angebote (26.12.2026)
 
 - **Bedarf:** Zählt, was für heute und die nächsten sechs Tage geplant und noch nicht gegessen ist. Gegessenes wird vom abgehakten Vorrat abgezogen.
 - **Zusammenrechnen:** Nach Name und Einheit. Umgerechnet wird nur, was immer stimmt (kg in g, l in ml). Einzahl und Mehrzahl stehen in `src/data/groceries.ts`.

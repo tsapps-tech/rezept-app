@@ -148,6 +148,25 @@ main { max-width: 680px; margin: 0 auto; padding-top: env(safe-area-inset-top) }
 .fotowahl span { display: flex; align-items: center; gap: 10px }
 .fotowahl--voll span { align-self: end; margin: 14px; padding: 11px 18px; border-radius: var(--rund); background: var(--flaeche); color: var(--text) }
 
+/* ---------- Zutaten und Zubereitung ---------- */
+.zutaten li + li:has(h3) { margin-top: 14px }
+.zutaten h3 { padding: 4px 0 6px }
+.zutat { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 64px; padding: 6px 0 }
+.zutat > svg { color: var(--text-leise) }
+.zutat-bild { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px; background: var(--toenung); color: var(--akzent); font: 600 1.375rem/1 var(--serif); flex: none }
+.zutat-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px }
+.zutat-text b { font-weight: 600 }
+.offen { color: var(--warnung); font-weight: 600 }
+.schritt { display: flex; gap: 14px; font-size: 1.125rem; line-height: 1.4 }
+.schritt > b { width: 24px; font: 600 1.875rem/1 var(--serif); color: var(--akzent); flex: none }
+.schritt p { flex: 1; min-width: 0; white-space: pre-line }
+.schritt > .feld { flex: 1 }
+.schritt > .feld textarea { font-weight: 400 }
+.wertliste div { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0 }
+.wertliste dd { font: 600 1.0625rem/1.4 var(--serif); font-variant-numeric: tabular-nums }
+.treffer .mahlzeit { padding: 8px 0 }
+.treffer li + li { border-top: 1px solid var(--linie) }
+
 /* ---------- Tagebuch und Heute ---------- */
 .balken { display: block; height: 8px; border-radius: 4px; background: var(--linie); overflow: hidden }
 .balken i { display: block; height: 100%; background: var(--akzent); border-radius: 4px; transition: width .35s ease-out }
@@ -191,6 +210,7 @@ main { max-width: 680px; margin: 0 auto; padding-top: env(safe-area-inset-top) }
 .einkauf li { display: flex; align-items: center; gap: 12px }
 .einkauf label { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; min-height: 56px; padding: 6px 0; cursor: pointer }
 .einkauf label > span { min-width: 0 }
+.einkauf .zutat-bild { width: 44px; height: 44px; border-radius: 14px }
 .einkauf .name { display: block }
 .einkauf .zahl { font-size: 1.0625rem }
 .einkauf .ist-da .name { color: var(--text-leise); text-decoration: line-through }
@@ -206,6 +226,11 @@ main { max-width: 680px; margin: 0 auto; padding-top: env(safe-area-inset-top) }
 .feld > :first-child { font-weight: 600 }
 .feld .gross { font-size: 1.75rem; font-weight: 600 }
 .feld textarea { width: 100%; padding: 14px 16px; border: 2px solid transparent; border-radius: 14px; background: var(--toenung); resize: vertical }
+.feld textarea.wachsend { field-sizing: content; min-height: 54px; max-height: 40vh; resize: none }
+.feld select { flex: 1; min-width: 0; min-height: 50px; border: 0; background: none; outline: 0 }
+.feld .lebensmittel { padding-block: 8px; width: 100%; color: inherit }
+.feld .lebensmittel svg { color: var(--text-leise) }
+.feld .knopf--text { align-self: flex-start }
 .feld textarea:focus { border-color: var(--akzent); outline: 0 }
 .feld--fehler .kasten { border-color: var(--fehler) }
 .meldung { display: flex; gap: 6px; color: var(--fehler); font-size: .9375rem; line-height: 1.33 }

@@ -4,16 +4,17 @@ import { AISLES, aisleOf, offersUrl } from '../data/groceries'
 import { restOf } from '../data/shopping'
 import { addShoppingItem, plannedMeals, remove, shoppingItems, syncShopping, toggleItem } from '../data/store'
 import type { ShoppingItem } from '../data/types'
-import { number } from '../format'
+import { amountText } from '../format'
 import { useLibrary, useLive, useToday } from '../live'
 import { back } from '../router'
 import { Field, notify, RoundButton, Sheet, useSubmit } from '../ui'
+import { IngredientPicture } from './IngredientPicture'
 
-/** Ganze Stücke kauft man ganz, Gramm auf eins gerundet reicht. */
-function amountText(amount: number, unit: string | undefined): string {
-  if (!unit) return number(Math.ceil(amount - 0.001))
-  if ((unit === 'g' || unit === 'ml') && amount >= 1000) return `${number(amount / 1000, 2)}\u00a0${unit === 'g' ? 'kg' : 'l'}`
-  return `${number(amount, amount < 10 ? 2 : 0)}\u00a0${unit}`
+/** Ganze Stücke kauft man ganz. */
+function neededText(amount: number, unit: string | undefined): string {
+  if (!unit) return amountText({ amount: Math.ceil(amount - 0.001) })
+  if ((unit === 'g' || unit === 'ml') && amount >= 1000) return amountText({ amount: amount / 1000, unit: unit === 'g' ? 'kg' : 'l' })
+  return amountText({ amount, unit })
 }
 
 export function Shopping() {
@@ -84,9 +85,10 @@ function Row({ item }: { item: ShoppingItem }) {
     <li className={checked ? 'ist-da' : ''}>
       <label>
         <input type="checkbox" className="haken" checked={checked} onChange={() => { setChecked(!checked); void toggleItem(item) }} />
+        <IngredientPicture name={item.name} />
         <span>
           <span className="name">{item.name}</span>
-          {rest !== undefined && <span className="zahl">{amountText(rest, item.unit)}</span>}
+          {rest !== undefined && <span className="zahl">{neededText(rest, item.unit)}</span>}
           {!item.checked && !!item.checkedAmount && <span className="leise"> fehlen noch</span>}
         </span>
       </label>
@@ -111,7 +113,7 @@ function AddForm() {
   })
   return (
     <form className="stapel" onSubmit={submit}>
-      <Field label="Was brauchst du?" placeholder="Zum Beispiel Milch" data-fokus value={name} onChange={setName} maxLength={120} />
+      <Field label="Was brauchst du?" placeholder="Zum Beispiel 2 Packungen Milch" data-fokus value={name} onChange={setName} maxLength={120} />
       {added.length > 0 && <p className="leise" role="status">Steht auf der Liste: {added.join(', ')}</p>}
       <button className="knopf" disabled={busy || !name.trim()}>Hinzufügen</button>
     </form>

@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, expect, test } from 'vitest'
 import { aisleOf, allPages, mergeName, offersUrl } from './groceries'
+import { parseIngredients } from './ingredients'
 import * as store from './store'
 import type { Ingredient, Recipe } from './types'
 
@@ -75,6 +76,16 @@ test('Ein unveränderter Plan schreibt nichts und meldet keine ungesicherte Änd
   expect((await store.backupState()).unsavedSince).toBeUndefined()
 })
 
+test('Eigene Einträge mit Menge, und Zutaten so, wie der Zeilenleser sie liefert', async () => {
+  await store.addShoppingItem('2 Packungen Milch')
+  await store.addShoppingItem('Klopapier (3-lagig)')
+  await plan(await cook(parseIngredients('1 kg Mehl\n2-3 Knoblauchzehen\nSalz und Pfeffer')))
+  expect((await list()).map((item) => [item.name, item.amount, item.unit])).toEqual(expect.arrayContaining([
+    ['Milch', 2, 'Packung'], ['Klopapier, 3-lagig', undefined, undefined],
+    ['Mehl', 1000, 'g'], ['Knoblauch', 3, 'Zehe'], ['Salz', undefined, undefined], ['Pfeffer', undefined, undefined],
+  ]))
+})
+
 test('Angebotsseiten: bekannte Namen ja, Unbekanntes und Zusammengesetztes nein', () => {
   expect(offersUrl('Möhren')).toBe('https://www.kaufda.de/Angebote/Moehren')
   expect(offersUrl('frischer Blattspinat')).toMatch(/Blattspinat$/)
@@ -83,6 +94,8 @@ test('Angebotsseiten: bekannte Namen ja, Unbekanntes und Zusammengesetztes nein'
   expect(offersUrl('Kokosmilch')).toMatch(/Kokosmilch$/)
   expect(offersUrl('Müllbeutel')).toBeUndefined()
   expect(offersUrl('Butterkekse')).toBeUndefined()
+  expect(offersUrl('Petersilie')).toBeUndefined()
+  expect(aisleOf('Petersilie')).toBe('Gemüse und Obst')
   expect(aisleOf('Eier')).toBe('Kühlregal, Fleisch und Fisch')
   expect(mergeName('Ei')).toBe('Eier')
   expect(mergeName('rote Zwiebel')).not.toBe(mergeName('Zwiebel'))
