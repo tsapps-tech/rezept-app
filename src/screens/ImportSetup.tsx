@@ -1,65 +1,36 @@
-import { ChevronLeft, Copy } from 'lucide-react'
-import type { ReactNode } from 'react'
-import { PAGE_SCRIPT } from '../import'
+import { ChevronLeft, Download } from 'lucide-react'
 import { back } from '../router'
-import { notify, notifyError, RoundButton } from '../ui'
+import { RoundButton } from '../ui'
 
-const Steps = ({ children }: { children: ReactNode }) => <ol className="anleitung">{children}</ol>
-
-async function copyScript() {
-  try {
-    await navigator.clipboard.writeText(PAGE_SCRIPT)
-    notify('Skript kopiert')
-  } catch {
-    notifyError('Das Kopieren hat nicht geklappt. Versuch es noch einmal.')
-  }
-}
+/** Vollständige Adresse, damit der Link auch aus der App auf dem Home-Bildschirm in Safari aufgeht. */
+const SHORTCUT = new URL('An-Rezept-App.shortcut', document.baseURI).href
 
 export function ImportSetup() {
   return (
     <>
       <header className="kopf">
         <div><RoundButton label="Zurück" onClick={() => back('rezept-import')}><ChevronLeft /></RoundButton></div>
-        <h1 className="titel">Schneller importieren</h1>
-        <p>Mit zwei Kurzbefehlen holst du Rezepte aus Instagram und Safari. Du richtest sie einmal in der App „Kurzbefehle“ ein, die auf jedem iPhone ist.</p>
+        <h1 className="titel">Rezepte direkt teilen</h1>
+        <p>Danach steht im Teilen-Menü deines iPhones „An Rezept-App“, in Instagram und in jedem Browser.</p>
       </header>
       <div className="inhalt">
         <section className="stapel">
-          <h2 className="abschnitt">Rezepte aus Instagram</h2>
-          <p>Der Kurzbefehl liest den Text, der gerade auf dem Bildschirm steht. Das geht in jeder App und braucht kein Passwort.</p>
-          <h3 className="karten-titel">Einrichten</h3>
-          <Steps>
-            <li>Öffne „Kurzbefehle“ und tippe oben auf das Plus.</li>
-            <li>Suche nacheinander diese Aktionen und tippe sie an: <b>Bildschirmfoto aufnehmen</b>, <b>Text aus Bild extrahieren</b>, <b>In Zwischenablage kopieren</b>, <b>Mitteilung anzeigen</b>.</li>
-            <li>Tippe oben auf den Namen, wähle „Umbenennen“ und nenne ihn <b>Rezept vom Bildschirm</b>. Tippe auf „Fertig“.</li>
-            <li>Öffne die iPhone-Einstellungen: Bedienungshilfen, Tippen, Auf Rückseite tippen, Doppeltippen. Wähle dort <b>Rezept vom Bildschirm</b>.</li>
-          </Steps>
-          <h3 className="karten-titel">Benutzen</h3>
-          <Steps>
-            <li>Tippe im Beitrag auf „mehr“, damit der ganze Text zu sehen ist.</li>
-            <li>Tippe zweimal hinten auf das iPhone. Beim ersten Mal fragt es nach Erlaubnis.</li>
-            <li>Öffne diese App und tippe bei „Neues Rezept“ auf „Kopiertes Rezept einfügen“.</li>
-          </Steps>
-          <p className="leise">Ist der Text länger als der Bildschirm, füge den ersten Teil ein, scrolle in Instagram weiter und wiederhole das. Doppelte Zeilen entfernt die App. Wird ein Rezept nur im Video gesprochen, lässt es sich nicht auslesen.</p>
+          <h2 className="abschnitt">Einmal einrichten</h2>
+          <ol className="anleitung">
+            <li>Lade den Kurzbefehl und öffne die Datei. Die App „Kurzbefehle“ geht auf.
+              <a className="knopf knopf--klein" href={SHORTCUT} target="_blank" rel="noopener"><Download size={20} />Kurzbefehl laden</a>
+            </li>
+            <li>Tippe dort auf „Kurzbefehl hinzufügen“.</li>
+          </ol>
         </section>
         <section className="stapel">
-          <h2 className="abschnitt">Rezepte von Webseiten</h2>
-          <p>Dieser Kurzbefehl liest die Seite, die gerade in Safari offen ist, wenn möglich mit Foto.</p>
-          <h3 className="karten-titel">Einrichten</h3>
-          <Steps>
-            <li>Kopiere das Skript:
-              <button className="knopf knopf--zweit knopf--klein" onClick={() => void copyScript()}><Copy size={20} />Skript kopieren</button>
-            </li>
-            <li>Lege in „Kurzbefehle“ mit dem Plus einen neuen an und füge <b>JavaScript auf Webseite ausführen</b> hinzu. Lösche den Beispieltext darin und setze das Skript ein.</li>
-            <li>Füge danach <b>In Zwischenablage kopieren</b> und <b>Mitteilung anzeigen</b> hinzu.</li>
-            <li>Nenne ihn <b>Rezept aus Webseite</b>. Prüfe unten beim Info-Zeichen, dass „Im Share-Sheet anzeigen“ eingeschaltet ist.</li>
-            <li>Öffne die iPhone-Einstellungen: Apps, Kurzbefehle, Erweitert. Schalte „Ausführen von Skripten erlauben“ ein.</li>
-          </Steps>
-          <h3 className="karten-titel">Benutzen</h3>
-          <Steps>
-            <li>Öffne das Rezept in Safari, tippe auf „Teilen“ und dann auf <b>Rezept aus Webseite</b>.</li>
-            <li>Öffne diese App und tippe bei „Neues Rezept“ auf „Kopiertes Rezept einfügen“.</li>
-          </Steps>
+          <h2 className="abschnitt">So teilst du</h2>
+          <ol className="anleitung">
+            <li>In Instagram: Tippe zuerst auf „mehr“, damit der ganze Text zu sehen ist. Auf Webseiten ist das nicht nötig.</li>
+            <li>Tippe auf „Teilen“ und wähle <b>An Rezept-App</b>. In Instagram findest du das iPhone-Menü ganz rechts unter „Mehr“ oder „Teilen auf“.</li>
+            <li>Öffne diese App und tippe bei „Rezepte“ auf <b>Geteiltes Rezept einfügen</b>.</li>
+          </ol>
+          <p className="leise">Beim ersten Mal fragt das iPhone mehrmals nach Erlaubnis. Instagram gibt beim Teilen nur den Link weiter, deshalb liest der Kurzbefehl den Text vom Bildschirm. Rezepte, die nur im Video gesprochen werden, lassen sich nicht auslesen.</p>
         </section>
       </div>
     </>

@@ -330,3 +330,4 @@ details:not(.naehrwerte) > .zwei { padding-top: 6px }
 .anleitung li { position: relative; padding-left: 38px; counter-increment: schritt }
 .anleitung li::before { content: counter(schritt); position: absolute; left: 0; top: -2px; color: var(--akzent); font: 600 1.5625rem/1.12 var(--serif) }
 .anleitung .knopf { display: flex; margin-top: 10px }
+.beitrag { width: 100%; height: 640px; border: 1px solid var(--linie); border-radius: 18px; background: #fff }

@@ -1,11 +1,12 @@
-import { Heart, Plus, Search, X } from 'lucide-react'
+import { ClipboardPaste, Heart, Plus, Search, X } from 'lucide-react'
 import { useState } from 'react'
 import { recipePerServing } from '../data/nutrition'
 import { save } from '../data/store'
 import type { Recipe } from '../data/types'
 import { duration, kcalText, known, totalMinutes } from '../format'
 import { useLibrary } from '../live'
-import { Link } from '../router'
+import { startPaste } from '../import/draft'
+import { go, Link } from '../router'
 import { Photo, RoundButton } from '../ui'
 
 const FILTERS = [
@@ -61,6 +62,7 @@ export function Recipes() {
         {search !== undefined && <label className="suche"><Search size={20} />
           <input type="search" aria-label="Rezept suchen" placeholder="Rezept suchen" autoFocus={!search} value={search} onChange={(event) => setSearch(event.target.value)} />
         </label>}
+        {search === undefined && <button className="knopf knopf--zweit" onClick={() => { startPaste(); go('rezept-import') }}><ClipboardPaste size={22} />Geteiltes Rezept einfügen</button>}
         {recipes.length > 0 && !word && <div className="reiter" role="tablist">
           {FILTERS.map(({ name, test }, i) => (
             <button key={name} role="tab" aria-selected={i === filter} onClick={() => setFilter(i)}>

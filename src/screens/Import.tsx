@@ -1,10 +1,10 @@
-import { ChevronRight, ClipboardPaste, Globe, Image as ImageIcon, Link2, Pencil, X, type LucideIcon } from 'lucide-react'
+import { ChevronRight, ClipboardPaste, Image as ImageIcon, Link2, Pencil, Share, X, type LucideIcon } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { newRecipe, save } from '../data/store'
 import type { Id, Recipe } from '../data/types'
 import { dateLong } from '../format'
-import { appendText, cleanScan, importPage, importText, isInstagram, onlyLink, type Imported } from '../import'
-import { EMPTY, getReview, loadDraft, setReview, storeDraft, type TextDraft } from '../import/draft'
+import { appendText, cleanScan, embedAddress, importPage, importText, isInstagram, onlyLink, sharedPost, type Imported } from '../import'
+import { EMPTY, getReview, hasPaste, loadDraft, setReview, storeDraft, takePaste, type TextDraft } from '../import/draft'
 import { useLibrary, useToday } from '../live'
 import { readPhoto } from '../photo'
 import { back, go, Link } from '../router'
@@ -39,6 +39,7 @@ export function Import({ id }: { id?: Id }) {
 
   const link = onlyLink(draft.text)
   const result = draft.text.trim() && !link ? importText(draft.text, draft.fromImage ? 'image' : 'text') : undefined
+  const embed = embedAddress(link ?? result?.recipe.source.url)
   const add = (text: string, fromImage = false) =>
     setDraft((old) => ({ text: appendText(old.text, text), fromImage: old.fromImage || fromImage }))
 
@@ -56,22 +57,44 @@ export function Import({ id }: { id?: Id }) {
   const [pasting, paste] = useSubmit(async () => {
     let text = ''
     try {
-      text = await navigator.clipboard.readText()
+      text = await (takePaste() ?? navigator.clipboard.readText())
     } catch {
       field.current?.focus()
       return notifyError('Das iPhone hat das Einfügen nicht erlaubt. Halte das Textfeld gedrückt und tippe auf „Einsetzen“.')
     }
     if (!text.trim()) return notifyError('In der Zwischenablage ist kein Text. Kopiere zuerst ein Rezept.')
+    const post = sharedPost(text)
+    if (post) {
+      // Ein anderer Beitrag beginnt neu, derselbe wird nach dem Weiterscrollen ergänzt.
+      const [url, ...lines] = post.split('\n')
+      if (draft.text.includes(url)) add(lines.join('\n'), true)
+      else setDraft({ text: post, fromImage: true })
+      return
+    }
     const page = importPage(text)
     if (!page) return add(text)
+    if (page.missing.includes('ingredients')) {
+      if (page.recipe.source.url) add(page.recipe.source.url)
+      return notifyError('Auf dieser Seite wurde kein Rezept gefunden.')
+    }
     if (page.image) {
       try {
-        const image = await readPhoto(new File([await (await fetch(page.image)).blob()], 'foto'))
+        const answer = await fetch(page.image, { credentials: 'omit', signal: AbortSignal.timeout(6000) })
+        if (!answer.ok) throw new Error('Kein Foto')
+        const image = await readPhoto(new File([await answer.blob()], 'foto'))
         await save(['images', image])
         page.recipe.imageId = image.id
       } catch { /* Ohne Foto geht es auch, im Editor lässt sich eines wählen. */ }
     }
     review(page)
+  })
+
+  // Kommt man über den Knopf in „Rezepte“, ist das Einfügen schon unterwegs.
+  const started = useRef(false)
+  useEffect(() => {
+    if (started.current || !hasPaste()) return
+    started.current = true
+    void paste()
   })
 
   async function readImages(files: File[]) {
@@ -113,7 +136,7 @@ export function Import({ id }: { id?: Id }) {
           <RoundButton label="Schließen" onClick={() => back(id ? `rezept/${id}` : 'rezepte')}><X /></RoundButton>
         </div>
         <button className={`knopf ${draft.text ? 'knopf--zweit' : ''}`} disabled={pasting || !!reading} onClick={() => void paste()}>
-          <ClipboardPaste />{draft.text ? 'Weiteren Text einfügen' : 'Kopiertes Rezept einfügen'}
+          <ClipboardPaste />{draft.text ? 'Weiteren Text einfügen' : 'Rezept einfügen'}
         </button>
       </header>
       <div className="inhalt">
@@ -132,16 +155,18 @@ export function Import({ id }: { id?: Id }) {
             <h2 className="karten-titel">{result.recipe.title || 'Noch kein Name erkannt'}</h2>
             <p>{count(result.recipe.ingredients.length, 'Zutat', 'Zutaten')} und {count(result.recipe.steps.length, 'Schritt', 'Schritte')} erkannt.</p>
             {result.missing.includes('ingredients') && <Warning>Keine Zutaten gefunden</Warning>}
+            {result.missing.includes('ingredients') && embed && <p>Zu sehen war nur ein Teil des Beitrags. Unten steht er noch einmal: Halte den Text gedrückt, kopiere ihn und tippe oben auf „Weiteren Text einfügen“.</p>}
             {draft.fromImage && <p className="leise">Bei Fotos wird manchmal ein Zeichen falsch gelesen. Vergleiche vor allem die Mengen.</p>}
           </div>}
           {link && <div className="stapel eng" role="status">
             <h2 className="karten-titel">Das ist nur ein Link</h2>
             <p>{isInstagram(link)
-              ? 'Instagram gibt den Text eines Beitrags nicht an andere Apps weiter. Öffne den Beitrag, tippe auf „mehr“ und kopiere den Text oder mach ein Bildschirmfoto. Füge ihn dann hier dazu, der Link bleibt erhalten.'
-              : 'Die App darf fremde Seiten nicht selbst öffnen. Öffne den Link in Safari und benutze dort den Kurzbefehl, oder kopiere den Rezepttext und füge ihn hier dazu.'}</p>
+              ? 'Instagram gibt beim Kopieren nur den Link weiter. Teile den Beitrag in Instagram mit „An Rezept-App“, dann kommt der Text mit. Oder kopiere den Text unten und füge ihn hier dazu, der Link bleibt erhalten.'
+              : 'Öffne die Seite, tippe dort auf „Teilen“ und wähle „An Rezept-App“. Oder kopiere den Rezepttext und füge ihn hier dazu.'}</p>
             <a className="knopf knopf--zweit" href={link} target="_blank" rel="noopener noreferrer">{isInstagram(link) ? 'Beitrag öffnen' : 'Seite öffnen'}</a>
             {!target && <button className="knopf knopf--text" disabled={saving} onClick={() => void keepLink()}><Link2 size={20} />Nur den Link merken</button>}
           </div>}
+          {embed && (link || result?.missing.includes('ingredients')) && <iframe className="beitrag" src={embed} title="Beitrag bei Instagram" />}
         </section>
         <section className="wege">
           <h2 className="abschnitt">Andere Wege</h2>
@@ -149,7 +174,7 @@ export function Import({ id }: { id?: Id }) {
             <Way icon={ImageIcon} title="Bildschirmfotos">Auch mehrere, der Text wird auf dem Gerät erkannt</Way>
             <input type="file" accept="image/*" multiple disabled={!!reading} onChange={(event) => { void readImages([...event.target.files ?? []]); event.target.value = '' }} />
           </label>
-          <Link to="import-einrichten" className="weg"><Way icon={Globe} title="Instagram und Webseiten">Einmal einrichten, dann schneller kopieren</Way></Link>
+          <Link to="import-einrichten" className="weg"><Way icon={Share} title="Direkt teilen">Aus Instagram und jedem Browser, einmal einrichten</Way></Link>
           {!target && <Link to="rezept-neu" className="weg"><Way icon={Pencil} title="Selbst schreiben">Mit leerem Rezept beginnen</Way></Link>}
         </section>
       </div>

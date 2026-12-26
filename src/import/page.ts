@@ -3,10 +3,13 @@ import type { Found } from './result'
 import { readText } from './text'
 import { readServings } from './values'
 
-/** Beginn der Daten, die der Kurzbefehl in die Zwischenablage legt. */
+/** Anfang der Daten, die der Kurzbefehl in die Zwischenablage legt. Gebaut wird er in kurzbefehl/bauen.py. */
+export const SOURCE_MARK = 'REZEPT-APP-QUELLTEXT '
+export const POST_MARK = 'REZEPT-APP-BEITRAG '
+/** Fassung der ersten Anleitung vom 26.12.2026 zum Selbstbauen. Bleibt lesbar, falls sie jemand eingerichtet hat. */
 export const PAGE_MARK = 'REZEPT-APP-SEITE '
 
-/** Inhalt einer Webseite, wie ihn das Skript im Kurzbefehl liefert. */
+/** Was von einer Webseite gebraucht wird. image ist eine Adresse oder das Foto selbst. */
 interface Page { url: string; title: string; data: string[]; text: string; image?: string }
 
 const ENTITIES: Record<string, string> = {
@@ -87,12 +90,53 @@ function parseData(text: string): unknown {
 
 const isWebLink = (value: unknown): value is string => typeof value === 'string' && /^https?:\/\//i.test(value)
 
+/** Trennt „MARKE Adresse“ in der ersten Zeile vom Rest. */
+function splitShared(clipboard: string, mark: string) {
+  if (!clipboard.startsWith(mark)) return undefined
+  const end = clipboard.indexOf('\n')
+  const [first, rest] = end < 0 ? [clipboard, ''] : [clipboard.slice(0, end), clipboard.slice(end + 1)]
+  return { url: /https?:\/\/\S+/i.exec(first)?.[0], rest }
+}
+
+/** Geteilter Instagram-Beitrag: der Link und der Text, der dabei auf dem Bildschirm stand. */
+export function readPost(clipboard: string): { url?: string; text: string } | undefined {
+  const shared = splitShared(clipboard, POST_MARK)
+  return shared && { url: shared.url, text: shared.rest }
+}
+
+function decodePage(base64: string): string {
+  const bytes = Uint8Array.from(atob(base64.replace(/\s/g, '')), (char) => char.charCodeAt(0))
+  const charset = /<meta[^>]+charset\s*=\s*["']?([\w-]+)/i.exec(new TextDecoder('latin1').decode(bytes.subarray(0, 4000)))?.[1]
+  try { return new TextDecoder(charset ?? 'utf-8').decode(bytes) } catch { return new TextDecoder().decode(bytes) }
+}
+
+function readSource(url: string | undefined, html: string): Page {
+  const metas = html.match(/<meta\b[^>]*>/gi) ?? []
+  const meta = (name: string) => {
+    const tag = metas.find((entry) => new RegExp(`(?:property|name)\\s*=\\s*["']?${name}["'\\s>]`, 'i').test(entry))
+    const match = tag && /\bcontent\s*=\s*(?:"([^"]*)"|'([^']*)')/i.exec(tag)
+    return match ? plain(match[1] ?? match[2]) : ''
+  }
+  const body = html.replace(/<(script|style|noscript|svg|nav|header|footer|head)\b[\s\S]*?<\/\1>/gi, '\n').replace(/<!--[\s\S]*?-->/g, '')
+  return {
+    url: url ?? '',
+    title: meta('og:title') || plain(/<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1]),
+    data: [...html.matchAll(/<script\b[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)].map((match) => match[1]),
+    text: plain((/<main\b[\s\S]*<\/main>/i.exec(body)?.[0] ?? body).replace(/<\/(?:h\d|tr|section|article|ul|ol)>/gi, '\n')).slice(0, 20000),
+    image: meta('og:image'),
+  }
+}
+
 export function readPage(clipboard: string): { found: Found; image?: string } | undefined {
-  if (!clipboard.startsWith(PAGE_MARK)) return undefined
-  const page = parseData(clipboard.slice(PAGE_MARK.length)) as Partial<Page> | undefined
+  const source = splitShared(clipboard, SOURCE_MARK)
+  let page: Partial<Page> | undefined
+  try {
+    page = source ? readSource(source.url, decodePage(source.rest))
+      : clipboard.startsWith(PAGE_MARK) ? parseData(clipboard.slice(PAGE_MARK.length)) as Partial<Page> : undefined
+  } catch { page = { url: source?.url } }
   if (!isNode(page)) return undefined
   const url = isWebLink(page.url) ? page.url : undefined
-  const image = typeof page.image === 'string' && page.image.startsWith('data:image/') ? page.image : undefined
+  const image = typeof page.image === 'string' && /^(?:https:\/\/|data:image\/)/i.test(page.image) ? page.image : undefined
   const recipe = list(page.data).map((text) => findRecipe(parseData(String(text)))).find(Boolean)
   if (!recipe) {
     // Ohne maschinenlesbares Rezept bleibt der sichtbare Text der Seite.
@@ -115,29 +159,3 @@ export function readPage(clipboard: string): { found: Found; image?: string } | 
     },
   }
 }
-
-/**
- * Skript für die Aktion „JavaScript auf Webseite ausführen“. Es liest nur die gerade geöffnete Seite und
- * bleibt absichtlich klein: Einmal auf dem iPhone eingerichtet, lässt es sich nicht von hier aus erneuern.
- */
-export const PAGE_SCRIPT = `(async () => {
-  const meta = (name) => document.querySelector('meta[property="' + name + '"]')?.content;
-  const page = {
-    url: location.href,
-    title: meta('og:title') || document.title,
-    data: [...document.querySelectorAll('script[type="application/ld+json"]')].map((s) => s.textContent).filter((t) => t.includes('Recipe')),
-    text: (document.querySelector('[itemtype*="schema.org/Recipe"]') || document.querySelector('main') || document.body).innerText.slice(0, 20000)
-  };
-  const photo = async () => {
-    const answer = await fetch(meta('og:image'), { credentials: 'omit' });
-    const bitmap = await createImageBitmap(await answer.blob());
-    const scale = Math.min(1, 1200 / Math.max(bitmap.width, bitmap.height));
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.round(bitmap.width * scale);
-    canvas.height = Math.round(bitmap.height * scale);
-    canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    page.image = canvas.toDataURL('image/jpeg', 0.8);
-  };
-  await Promise.race([photo().catch(() => {}), new Promise((done) => setTimeout(done, 2500))]);
-  completion('${PAGE_MARK}' + JSON.stringify(page));
-})();`

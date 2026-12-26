@@ -58,7 +58,10 @@ Der vollständige Plan steht in [datenmodell.md](datenmodell.md).
 
 - **Übergabe über die Zwischenablage:** Das iPhone kann einer Web-App auf dem Home-Bildschirm nichts über „Teilen“ schicken, und ein Link öffnet Safari mit getrenntem Speicher. Deshalb kopieren die Kurzbefehle nur, eingefügt wird in der App.
 - **Instagram:** Der Text kommt vom Bildschirm des Nutzers, per Kopieren oder Bildschirmfoto. Die App ruft Instagram nie selbst ab und braucht kein Passwort. Rezepte, die nur im Video gesprochen werden, lassen sich nicht lesen.
-- **Webseiten:** Ein Skript im Kurzbefehl liest die geöffnete Safari-Seite (`PAGE_SCRIPT` in `src/import/page.ts`). Es liefert Rohdaten, ausgewertet wird in der App. Einmal eingerichtete Skripte lassen sich nicht aktualisieren, deshalb muss `readPage` alte Fassungen weiter verstehen.
+- **Teilen-Menü:** Der Kurzbefehl „An Rezept-App“ (`kurzbefehl/bauen.py`) nimmt Links aus jeder App an. Bei Webseiten lädt er den Quelltext der geteilten Seite und übergibt ihn als Base64, weil als Text die Rezeptdaten verloren gingen. Ausgewertet wird in der App. Eingerichtete Kurzbefehle lassen sich nicht aktualisieren, deshalb muss `readPage` alte Fassungen weiter verstehen.
+- **Instagram beim Teilen:** Es kommt nur der Link an. Automatisches Abrufen verbieten die Nutzungsbedingungen (4.2), und die offizielle Einbettung (oEmbed) darf nur anzeigen, nicht auslesen. Der Kurzbefehl liest deshalb den Bildschirm. Reicht das nicht, zeigt die App den Beitrag in der offiziellen Einbettung zum Kopieren.
+- **Keine iPhone-App nur fürs Teilen:** Sie bekäme von Instagram dieselben Daten. Ohne 99 US-Dollar im Jahr müsste sie wöchentlich neu aufgespielt werden.
+- **Signieren:** iPhones öffnen nur signierte Kurzbefehl-Dateien. Das erledigt ein Mac bei GitHub Actions (`kurzbefehl.yml`), für öffentliche Projekte kostenlos. Die fertige Datei liegt in `public`.
 - **Auswertung mit festen Regeln, ohne KI:** Fehlendes bleibt leer. Nährwerte gelten nur, wenn „pro Portion“ dabeisteht, sonst landen sie in der Notiz.
 - **Kontrolle:** Jeder Import öffnet den Editor. Gespeichert wird erst dort. Nur ein gemerkter Link wird sofort als Entwurf (`draft`) gespeichert.
 - **Texterkennung:** Tesseract.js mit eigenen Dateien (5 MB). Sie werden bei der ersten Benutzung geladen und bleiben dann offline verfügbar.
