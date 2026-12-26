@@ -4,8 +4,8 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "node scripts/licenses.mjs && vite",
-    "build": "node scripts/licenses.mjs && tsc && vite build",
+    "dev": "node scripts/licenses.mjs && node scripts/copy-ocr.mjs && vite",
+    "build": "node scripts/licenses.mjs && node scripts/copy-ocr.mjs && tsc && vite build",
     "preview": "vite preview",
     "test": "vitest run"
   },

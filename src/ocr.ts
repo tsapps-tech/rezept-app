@@ -22,6 +22,7 @@ export async function readText(image: File, onProgress: (percent: number) => voi
     corePath: file('tesseract-core-simd-lstm.wasm.js'),
     langPath: new URL('ocr', document.baseURI).href,
     workerBlobURL: false,
+    cacheMethod: 'none', // Die Sprachdatei speichert schon der Service Worker.
     logger: ({ status, progress }) => {
       if (status === 'recognizing text') onProgress(Math.round(progress * 100))
     },

@@ -15,7 +15,7 @@ function offlineFiles(): Plugin {
           const path = join(dir, name)
           return statSync(path).isDirectory() ? walk(path) : [path]
         })
-      const files = walk('dist').filter((file) => !file.endsWith('sw.js')).sort()
+      const files = walk('dist').filter((file) => !file.endsWith('sw.js') && !/[\\/]ocr[\\/]/.test(file)).sort()
       const hash = createHash('sha256')
       files.forEach((file) => hash.update(file).update(readFileSync(file)))
       const list = ['./', ...files.map((file) => relative('dist', file).replaceAll('\\', '/'))]
