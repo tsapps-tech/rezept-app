@@ -47,9 +47,11 @@ export function foodFromBls(item: BlsFood, version: string): Food {
 export function searchBls(bls: Bls, text: string, limit = 40): BlsFood[] {
   const words = plain(text).split(' ').filter(Boolean)
   if (!words.length) return []
-  const rank = ({ search }: BlsFood) =>
-    (search.startsWith(words[0]) ? 0 : ` ${search}`.includes(` ${words[0]}`) ? 1 : 2) * 1000 + search.length
-  return bls.foods.filter(({ search }) => words.every((word) => search.includes(word)))
+  // Bei häufigen Zutaten steht der passende Eintrag oben, „Zwiebel“ heißt im BLS nämlich „Speisezwiebel roh“.
+  const usual = findEntry(text)?.bls
+  const rank = ({ code, search }: BlsFood) => (code === usual ? -10_000 : 0)
+    + (search.startsWith(words[0]) ? 0 : ` ${search}`.includes(` ${words[0]}`) ? 1 : 2) * 1000 + search.length
+  return bls.foods.filter(({ code, search }) => code === usual || words.every((word) => search.includes(word)))
     .sort((a, b) => rank(a) - rank(b)).slice(0, limit)
 }
 
