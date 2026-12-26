@@ -7,8 +7,10 @@ import type { Ingredient } from './types'
  * und der Nutzer kann jedes Gewicht überschreiben. Ohne BLS-Schlüssel gibt es dort keinen passenden Eintrag,
  * die Zutat bekommt dann keine Nährwerte. Spalten, getrennt durch Semikolon:
  * Namen (der erste ist der Hauptname) ; Bild ; Gewichte in g ; Dichte in g je ml (nur Flüssiges) ; BLS-Schlüssel ; w = Würzmittel
+ * Zeilen mit # beginnen eine Gruppe der Auswahl.
  */
 const TABLE = `
+# Gemüse
 Zwiebel|Zwiebeln|Speisezwiebel|Küchenzwiebel|Gemüsezwiebel; zwiebel; Stück 80, EL 10; ; G480100;
 Schalotte|Schalotten; zwiebel; Stück 25; ; G485100;
 Frühlingszwiebel|Frühlingszwiebeln|Lauchzwiebel|Lauchzwiebeln; kraeuter; Stück 20, Bund 120, Stange 20; ; G482100;
@@ -85,6 +87,7 @@ Schwarze Oliven; olive; Stück 4, EL 15; ; H520800;
 Kapern; olive; EL 10, TL 3; ; G012902;
 Artischocken|Artischockenherzen; ; Stück 40; ; G410902;
 Chilischote|Chili|Chilischoten|Peperoni|Peperoncino|rote Chili; chili; Stück 10; ; G554100;w
+# Obst
 Apfel|Äpfel; apfel; Stück 140; ; F110100;
 Birne|Birnen; birne; Stück 140; ; F130100;
 Banane|Bananen; banane; Stück 115; ; F503100;
@@ -115,6 +118,7 @@ Datteln|Medjool-Datteln; ; Stück 8; ; F504400;
 Kokosnuss; kokos; ; ; ;
 Kokosraspel|Kokosflocken; kokos; EL 6; ; ;
 Kokosmilch; kokos; Dose 400, EL 15; 1; H154000;
+# Milch, Ei & Käse
 Ei|Eier|Hühnerei|Hühnereier; ei; Stück 52; ; E111100;
 Eigelb|Eigelbe|Eidotter; ei; Stück 18; ; E112100;
 Eiweiß|Eiklar; ei; Stück 34; ; E113100;
@@ -150,6 +154,7 @@ Hüttenkäse|körniger Frischkäse; milch; Becher 200, EL 25; ; M711300;
 Ricotta; kaese; Becher 250, Packung 250, EL 25; ; M741600;
 Mascarpone; kaese; Becher 250, Packung 250, EL 25; ; M7A6800;
 Halloumi; kaese; Packung 200; ; M524500;
+# Fleisch, Fisch & Tofu
 Tofu|Naturtofu; ; Packung 200; ; H861000;
 Räuchertofu; ; Packung 200; ; ;
 Hackfleisch|gemischtes Hackfleisch|Hack; fleisch; ; ; U010100+U020100;
@@ -174,6 +179,7 @@ Thunfisch|Thunfisch im eigenen Saft; fisch; Dose 140; ; T121902;
 Kabeljau|Kabeljaufilet|Dorsch; fisch; Stück 150; ; T204100;
 Seelachs|Seelachsfilet; fisch; Stück 150; ; T207100;
 Garnelen|Shrimps|Riesengarnelen|Garnele; garnele; Stück 12; ; T753200;
+# Getreide & Brot
 Mehl|Weizenmehl|Weizenmehl Type 405|Mehl Type 405; getreide; EL 10, TL 3, Tasse 125; ; C214100;
 Weizenmehl Type 550|Mehl Type 550; getreide; EL 10, TL 3, Tasse 125; ; C214200;
 Dinkelmehl|Dinkelmehl Type 630; getreide; EL 10, TL 3, Tasse 125; ; C234000;
@@ -204,6 +210,7 @@ Brötchen|Semmel|Semmeln; baguette; Stück 50; ; B511000;
 Baguette|Ciabatta; baguette; Stück 250, Scheibe 15; ; B781200;
 Tortilla|Tortillas|Wraps|Weizentortillas; fladen; Stück 60; ; B783012;
 Blätterteig; croissant; Packung 275, Rolle 275; ; D072000;
+# Backen & Süßes
 Zucker|weißer Zucker|Haushaltszucker; ; EL 13, TL 4, Tasse 200, Prise 0.4; ; S111000;
 Brauner Zucker|Rohrzucker|Rohrohrzucker; ; EL 13, TL 4, Tasse 200, Prise 0.4; ; S112000;
 Puderzucker|Staubzucker; ; EL 9, TL 3; ; S111100;
@@ -221,6 +228,7 @@ Natron; ; TL 5; ; ;w
 Hefe|frische Hefe; ; Würfel 42; ; ;w
 Trockenhefe; ; Packung 7, TL 3; ; ;w
 Gelatine; ; Blatt 1.7, Packung 9; ; R468000;
+# Öl, Soßen & Brühe
 Olivenöl|natives Olivenöl|Olivenöl extra vergine; olive; EL 13.5, TL 4.5, Schuss 9; 0.915; Q120000;
 Rapsöl; oel; EL 13.5, TL 4.5, Schuss 9; 0.92; Q180000;
 Sonnenblumenöl; oel; EL 13.5, TL 4.5, Schuss 9; 0.92; Q320000;
@@ -241,6 +249,7 @@ Gemüsebrühe|Brühe|Gemüsefond; suppe; EL 15; 1; X416243;
 Hühnerbrühe|Geflügelbrühe; suppe; EL 15; 1; X411243;
 Rinderbrühe|Fleischbrühe|Rinderfond; suppe; EL 15; 1; Y183013;
 Gemüsebrühpulver|Gemüsebrühe Pulver|gekörnte Brühe; suppe; TL 4, EL 10, Würfel 10; ; ;w
+# Nüsse & Samen
 Mandeln|gehackte Mandeln|gehobelte Mandeln|gemahlene Mandeln|Mandelblättchen|Mandelstifte; ; Stück 1.2, Handvoll 30, EL 9; ; H210100;
 Walnüsse|Walnusskerne|Walnuss; ; Stück 5, Handvoll 30, EL 8; ; H120100;
 Haselnüsse|gemahlene Haselnüsse|Haselnusskerne; kastanie; Stück 1.2, Handvoll 30, EL 8; ; H130100;
@@ -253,6 +262,7 @@ Sesam|Sesamsamen|Sesamkörner; ; EL 9, TL 3; ; H420100;
 Leinsamen; ; EL 10, TL 3; ; H410100;
 Chiasamen; ; EL 11, TL 4; ; H480100;
 Maronen|Esskastanien|Kastanien; kastanie; Stück 10; ; H230100;
+# Kräuter & Gewürze
 Petersilie|glatte Petersilie|krause Petersilie; kraeuter; Bund 30, EL 4, TL 1.5, Stängel 2, Zweig 2, Handvoll 10; ; G250100;w
 Schnittlauch; kraeuter; Bund 25, EL 4; ; G081100;w
 Basilikum; kraeuter; Bund 25, Blatt 0.5, EL 3, Handvoll 10, Stängel 2; ; G061000;w
@@ -279,6 +289,7 @@ Muskat|Muskatnuss; gewuerz; Prise 0.2, TL 2; ; ;w
 Garam Masala; gewuerz; TL 2, EL 6; ; ;w
 Knoblauchpulver; knoblauch; TL 3; ; ;w
 Vanilleschote|Vanille; gewuerz; Stück 3; ; ;w
+# Getränke
 Wasser|kaltes Wasser|heißes Wasser|lauwarmes Wasser|Leitungswasser|Mineralwasser; wasser; EL 15, TL 5, Tasse 200, Schuss 20; 1; N110000;
 Eiswürfel; eis; Stück 20; ; N110000;
 Weißwein|trockener Weißwein; ; EL 15, Schuss 40; 0.99; P210000;
@@ -296,9 +307,12 @@ export interface CatalogEntry {
   density?: number
   bls?: string
   seasoning: boolean
+  group: string
 }
 
-export const catalog: CatalogEntry[] = TABLE.trim().split('\n').map((line) => {
+let group = ''
+export const catalog: CatalogEntry[] = TABLE.trim().split('\n').flatMap((line) => {
+  if (line.startsWith('#')) { group = line.slice(2); return [] }
   const [names, picture, weights, density, bls, flags] = line.split(';').map((cell) => cell.trim())
   return {
     name: names.split('|')[0], names: names.split('|'), picture: picture || undefined,
@@ -306,9 +320,11 @@ export const catalog: CatalogEntry[] = TABLE.trim().split('\n').map((line) => {
       const [, unit, amount] = /^(\S+) ([\d.]+)$/.exec(pair.trim())!
       return [unit, Number(amount)]
     })),
-    density: density ? Number(density) : undefined, bls: bls || undefined, seasoning: flags === 'w',
+    density: density ? Number(density) : undefined, bls: bls || undefined, seasoning: flags === 'w', group,
   }
 })
+
+export const GROUPS = [...new Set(catalog.map((entry) => entry.group))]
 
 export const plain = (text: string) => text.toLocaleLowerCase('de').normalize('NFC').replace(/[„“"*]/g, '').replace(/\s+/g, ' ').trim()
 

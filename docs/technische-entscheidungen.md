@@ -71,3 +71,10 @@ Der vollständige Plan steht in [datenmodell.md](datenmodell.md).
 - **Angebote:** Ein Knopf öffnet die passende Seite bei kaufDA. Eine kostenlose offizielle Schnittstelle gibt es nach unserer Suche nicht. Die [Nutzungsbedingungen](https://www.kaufda.de/AGB) (3e, Stand 24.09.2026) erlauben Links ausdrücklich, das Kopieren der Daten aber weitgehend nicht.
 - **Geprüfte Namen:** kaufDA hat nicht für jedes Wort eine Seite. Der Knopf erscheint nur bei Lebensmitteln aus der Liste in `groceries.ts`.
 - **Datenschutz:** Die App übergibt nur die Adresse der Seite, keinen Ort und keine Herkunftsadresse. Den Ort stellt man bei kaufDA ein.
+
+## 8. Zutaten aus einer Auswahl (26.12.2026)
+
+- **Grund:** Tim möchte möglichst nur Zutaten eingeben können, für die Kalorien hinterlegt sind.
+- **Auswahl:** `src/data/suggest.ts` bietet oft Verwendetes, zehn Gruppen und die Suche über alle BLS-Einträge. Freie Eingabe gibt es beim Hinzufügen nicht mehr. Es erscheinen nur Einheiten, aus denen sich ein Gewicht ergibt.
+- **Auswege:** Was fehlt, legt der Nutzer als eigenes Lebensmittel mit mindestens den Kalorien an. Gewürze ohne BLS-Eintrag stehen in der Auswahl, zählen nicht mit und sind so beschriftet.
+- **Import, eingefügte Listen und ältere Rezepte** dürfen weiter Zutaten ohne Nährwerte enthalten, damit nichts verloren geht. Der Editor bietet dafür „Zuordnen“ an.
