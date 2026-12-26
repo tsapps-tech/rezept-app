@@ -1,7 +1,8 @@
 import 'fake-indexeddb/auto'
-import { expect, test } from 'vitest'
-import { appendText, cleanScan, importPage, embedAddress, importText, onlyLink, sharedPost } from '.'
-import { PAGE_MARK, POST_MARK, SOURCE_MARK } from './page'
+import { expect, test, vi } from 'vitest'
+import { appendText, cleanScan, importPage, embedAddress, importText, onlyLink } from '.'
+import { canLoad, loadRecipe } from './load'
+import { decodePage } from './page'
 
 const names = (result: ReturnType<typeof importText>) => result.recipe.ingredients.map((i) => i.name)
 const steps = (result: ReturnType<typeof importText>) => result.recipe.steps.map((s) => s.text)
@@ -121,17 +122,18 @@ test('Links', () => {
     .toMatchObject({ kind: 'instagram', url: 'https://www.instagram.com/p/abc/' })
 })
 
-const page = (data: unknown, more = {}) => PAGE_MARK + JSON.stringify({ url: 'https://beispiel.de/suppe?utm_source=x', title: 'Suppe | Beispiel', text: '', data: [typeof data === 'string' ? data : JSON.stringify(data)], ...more })
+const page = (data: unknown, text = '') => importPage('https://beispiel.de/suppe',
+  `<head><title>Suppe | Beispiel</title><script type="application/ld+json">${typeof data === 'string' ? data : JSON.stringify(data)}</script></head><main>${text}</main>`)
 
 test('Webseite mit Rezeptdaten', () => {
-  const result = importPage(page({
+  const result = page({
     '@graph': [{ '@type': 'WebPage' }, {
       '@type': ['Recipe'], name: 'M&ouml;hren &amp; Linsen', recipeYield: ['4', '4 Portionen'], prepTime: 'PT15M', totalTime: 'PT1H',
       recipeIngredient: ['200 g rote Linsen', '1/2 TL Salz'], author: { name: 'Lea' },
       recipeInstructions: [{ '@type': 'HowToSection', itemListElement: [{ '@type': 'HowToStep', text: '<p>Kochen.</p>' }, { text: 'Essen.' }] }],
       nutrition: { calories: '420 kcal', proteinContent: '18,5 g' },
     }],
-  }))!
+  })
   expect(result.recipe).toMatchObject({
     title: 'Möhren & Linsen', servings: 4, prepMinutes: 15, cookMinutes: 45,
     source: { kind: 'website', url: 'https://beispiel.de/suppe', author: 'Lea' },
@@ -142,59 +144,46 @@ test('Webseite mit Rezeptdaten', () => {
 })
 
 test('Webseite: fehlerhafte Daten, Nährwerte pro 100 g, Schritte als ein Text', () => {
-  const broken = importPage(page('{"@type":"Recipe","name":"Brot","recipeYield":"500 g","recipeIngredient":["1 kg Mehl"],"recipeInstructions":"Kneten.\nBacken.","nutrition":{"calories":"250 kcal","servingSize":"100 g"}}'))!
+  const broken = page('{"@type":"Recipe","name":"Brot","recipeYield":"500 g","recipeIngredient":["1 kg Mehl"],"recipeInstructions":"Kneten.\nBacken.","nutrition":{"calories":"250 kcal","servingSize":"100 g"}}')
   expect(broken.recipe.title).toBe('Brot')
   expect(broken.missing).toEqual(['servings'])
   expect(broken.recipe.statedPerServing).toBeUndefined()
 })
 
-test('Webseite ohne Rezeptdaten: sichtbarer Text, fremde Eingaben ohne Absturz', () => {
-  const result = importPage(page('{}', { text: 'Suppe\nZutaten\n200 g Linsen\nZubereitung\nKochen.' }))!
-  expect(names(result)).toEqual(['Linsen'])
-  expect(importPage('Hallo')).toBeUndefined()
-  expect(importPage(PAGE_MARK + 'kaputt')).toBeUndefined()
-  expect(importPage(PAGE_MARK + '{"url":"javascript:alert(1)"}')!.recipe.source.url).toBeUndefined()
+test('Webseite: Foto und Titel aus den Kopfdaten', () => {
+  const result = importPage('https://beispiel.de/a/suppe', `<head><meta content="/bilder/a.jpg?x=1&amp;y=2" property="og:image">
+    <script type="application/ld+json">{"@type":"Recipe","name":"Möhrensuppe","recipeYield":4,"recipeIngredient":["500 g Möhren"],"recipeInstructions":"Kochen."}</script></head>`)
+  expect(result.recipe).toMatchObject({ title: 'Möhrensuppe', servings: 4 })
+  expect(result.image).toBe('https://beispiel.de/bilder/a.jpg?x=1&y=2')
 })
 
-const source = (html: string, url = 'https://beispiel.de/suppe') =>
-  `${SOURCE_MARK}${url}\n${btoa(String.fromCharCode(...new TextEncoder().encode(html)))}`
-
-test('Geteilte Webseite als Quelltext', () => {
-  const html = `<!doctype html><head><title>Suppe</title><meta charset="utf-8"><meta content="https://beispiel.de/a.jpg?x=1&amp;y=2" property="og:image">
-    <script type="application/ld+json">{"@type":"Recipe","name":"Möhrensuppe","recipeYield":4,"recipeIngredient":["500 g Möhren"],"recipeInstructions":"Kochen."}</script></head>`
-  const result = importPage(source(html))!
-  expect(result.recipe).toMatchObject({ title: 'Möhrensuppe', servings: 4, source: { kind: 'website', url: 'https://beispiel.de/suppe' } })
-  expect(result.image).toBe('https://beispiel.de/a.jpg?x=1&y=2')
-})
-
-test('Geteilte Webseite ohne Rezeptdaten und ohne Rezept', () => {
-  const result = importPage(source('<head><title>Omas Suppe</title></head><nav>1 Menü</nav><main><h2>Zutaten</h2><ul><li>200 g Linsen</li><li>2 M&ouml;hren</li></ul><h2>Zubereitung</h2><p>Alles kochen.</p></main>'))!
+test('Webseite ohne Rezeptdaten und ohne Rezept', () => {
+  const result = importPage('https://beispiel.de/x', '<head><title>Omas Suppe</title></head><nav>1 Menü</nav><main><h2>Zutaten</h2><ul><li>200 g Linsen</li><li>2 M&ouml;hren</li></ul><h2>Zubereitung</h2><p>Alles kochen.</p></main>')
   expect(result.recipe.title).toBe('Omas Suppe')
   expect(names(result)).toEqual(['Linsen', 'Möhren'])
   expect(steps(result)).toEqual(['Alles kochen.'])
-  expect(importPage(source('<title>Bitte warten</title>'))!.missing).toContain('ingredients')
-  expect(importPage(`${SOURCE_MARK}https://beispiel.de/x\nkein base64!`)!.recipe.source.url).toBe('https://beispiel.de/x')
+  expect(importPage('https://beispiel.de/x', '<title>Bitte warten</title>').missing).toContain('ingredients')
 })
 
-test('Geteilter Instagram-Beitrag: Link und Bildschirmtext', () => {
-  const text = sharedPost(`${POST_MARK}https://www.instagram.com/reel/abc/?igsh=x\n14:32\nkochen_mit_lea Linsensuppe\nZutaten\n200 g Linsen\nZubereitung\nKochen.`)!
-  const result = importText(text, 'image')
-  expect(result.recipe).toMatchObject({ title: 'Linsensuppe', source: { kind: 'instagram', url: 'https://www.instagram.com/reel/abc/' } })
-  expect(names(result)).toEqual(['Linsen'])
-  expect(onlyLink(sharedPost(`${POST_MARK}https://www.instagram.com/p/abc/\n`)!)).toBe('https://www.instagram.com/p/abc/')
-  expect(sharedPost('Suppe')).toBeUndefined()
+test('Alte Zeichensätze', () => {
+  const bytes = Uint8Array.from('<meta charset="iso-8859-1"><p>M\u00f6hre</p>', (char) => char.charCodeAt(0))
+  expect(decodePage(bytes)).toContain('Möhre')
+  expect(decodePage(new TextEncoder().encode('Möhre'), 'text/html; charset=UTF-8')).toBe('Möhre')
+})
+
+test('Netzwerke, die Auslesen verbieten, werden nie abgerufen', async () => {
+  const fetched = vi.spyOn(globalThis, 'fetch')
+  for (const url of ['https://www.instagram.com/p/a/', 'https://instagram.com/reel/a/', 'https://m.facebook.com/x', 'https://vm.tiktok.com/x', 'https://de.pinterest.com/pin/1/']) {
+    expect(canLoad(url)).toBe(false)
+    await expect(loadRecipe(url)).rejects.toThrow()
+  }
+  expect(fetched).not.toHaveBeenCalled()
+  expect(canLoad('https://www.chefkoch.de/rezepte/1/')).toBe(true)
+  fetched.mockRestore()
 })
 
 test('Einbettung nur für Instagram-Beiträge', () => {
   expect(embedAddress('https://www.instagram.com/lea/reel/aB-c_1/')).toBe('https://www.instagram.com/reel/aB-c_1/embed/captioned/')
   expect(embedAddress('https://www.instagram.com/lea/')).toBeUndefined()
   expect(embedAddress('https://boese.de/instagram.com/p/abc/')).toBeUndefined()
-})
-
-test('Quelltext ohne Kennzeichen aus einem selbst gebauten Kurzbefehl', () => {
-  const html = '<!doctype html><head><link rel="canonical" href="https://beispiel.de/kuchen"></head><main><h2>Zutaten</h2><p>300 g Mehl</p><h2>Zubereitung</h2><p>Alles verrühren und bei 180 Grad backen, bis der Kuchen goldbraun ist.</p></main>'
-  const result = importPage(source(html).split('\n')[1])!
-  expect(result.recipe.source.url).toBe('https://beispiel.de/kuchen')
-  expect(names(result)).toEqual(['Mehl'])
-  expect(importPage('Pfannkuchen\n' + '200 g Mehl, 3 Eier und Milch. '.repeat(20))).toBeUndefined()
 })

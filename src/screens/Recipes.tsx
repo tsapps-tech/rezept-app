@@ -62,7 +62,7 @@ export function Recipes() {
         {search !== undefined && <label className="suche"><Search size={20} />
           <input type="search" aria-label="Rezept suchen" placeholder="Rezept suchen" autoFocus={!search} value={search} onChange={(event) => setSearch(event.target.value)} />
         </label>}
-        {search === undefined && <button className="knopf knopf--zweit" onClick={() => { startPaste(); go('rezept-import') }}><ClipboardPaste size={22} />Geteiltes Rezept einfügen</button>}
+        {search === undefined && <button className="knopf knopf--zweit" onClick={() => { startPaste(); go('rezept-import') }}><ClipboardPaste size={22} />Kopierten Link einfügen</button>}
         {recipes.length > 0 && !word && <div className="reiter" role="tablist">
           {FILTERS.map(({ name, test }, i) => (
             <button key={name} role="tab" aria-selected={i === filter} onClick={() => setFilter(i)}>
@@ -97,7 +97,7 @@ export function Recipes() {
       {!recipes.length ? (
         <div className="inhalt leer">
           <h2 className="abschnitt">Noch keine Rezepte</h2>
-          <span>Hol dir eins aus Instagram oder von einer Webseite, oder schreib es selbst.</span>
+          <span>Kopiere den Link einer Rezeptseite oder eines Instagram-Beitrags, oder schreib es selbst.</span>
           <Link to="rezept-import" className="knopf"><Plus />Rezept anlegen</Link>
         </div>
       ) : !shown.length && <p className="inhalt">{word ? 'Kein Rezept mit diesem Namen gefunden.' : FILTERS[filter].empty}</p>}

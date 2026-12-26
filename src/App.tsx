@@ -5,7 +5,6 @@ import { Link, usePath } from './router'
 import { Add } from './screens/Add'
 import { Diary } from './screens/Diary'
 import { Import, ImportReview } from './screens/Import'
-import { ImportSetup } from './screens/ImportSetup'
 import { Plan } from './screens/Plan'
 import { Progress } from './screens/Progress'
 import { RecipeEdit } from './screens/RecipeEdit'
@@ -31,7 +30,6 @@ function screenFor(path: string): { screen: ReactNode; area: string; bar?: boole
     case 'rezept-neu': return { screen: <RecipeEdit key="neu" />, area: 'rezepte' }
     case 'rezept-import': return { screen: <Import key={path} id={params[0]} />, area: 'rezepte' }
     case 'rezept-pruefen': return { screen: <ImportReview />, area: 'rezepte' }
-    case 'import-einrichten': return { screen: <ImportSetup />, area: 'rezepte' }
     case 'rezept':
       return { screen: params[1] === 'bearbeiten' ? <RecipeEdit key={params[0]} id={params[0]} /> : <RecipeView key={params[0]} id={params[0]} />, area: 'rezepte' }
     case 'tagebuch': return { screen: <Diary param={params[0]} />, area: 'tagebuch', bar: true }
