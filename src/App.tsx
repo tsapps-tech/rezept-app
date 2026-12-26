@@ -11,6 +11,7 @@ import { Progress } from './screens/Progress'
 import { RecipeEdit } from './screens/RecipeEdit'
 import { Recipes } from './screens/Recipes'
 import { RecipeView } from './screens/RecipeView'
+import { Shopping } from './screens/Shopping'
 import { SettingsScreen } from './screens/SettingsScreen'
 import { Today } from './screens/Today'
 import { ToastArea } from './ui'
@@ -36,6 +37,7 @@ function screenFor(path: string): { screen: ReactNode; area: string; bar?: boole
     case 'tagebuch': return { screen: <Diary param={params[0]} />, area: 'tagebuch', bar: true }
     case 'eintragen': return { screen: <Add key={path} params={params} />, area: 'tagebuch' }
     case 'plan': return { screen: <Plan />, area: 'plan', bar: true }
+    case 'einkaufsliste': return { screen: <Shopping />, area: 'plan' }
     case 'verlauf': return { screen: <Progress />, area: 'heute' }
     case 'einstellungen': return { screen: <SettingsScreen />, area: 'heute' }
     default: return { screen: <Today />, area: 'heute', bar: true }

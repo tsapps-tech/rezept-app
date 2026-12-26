@@ -1,8 +1,10 @@
 import { createDb } from './db'
 import { addDays } from './days'
 import { recipeSnapshot, toSums } from './nutrition'
+import { parseIngredient } from './ingredients'
+import { collectNeeds, syncItems, toggled } from './shopping'
 import type {
-  Base, Day, DiaryEntry, Food, Goal, Id, Image, Meal, Nutrients, PlanEntry, Recipe, Weight,
+  Base, Day, DiaryEntry, Food, Goal, Id, Image, Meal, Nutrients, PlanEntry, Recipe, ShoppingItem, Weight,
 } from './types'
 
 /** Alle Lese- und Schreibzugriffe der App. Ansichten greifen nie direkt auf die Datenbank zu. */
@@ -16,6 +18,7 @@ interface Records {
   weights: Weight
   goals: Goal
   plan: PlanEntry
+  shopping: ShoppingItem
 }
 export type Change = { [K in keyof Records]: [K, Records[K]] }[keyof Records]
 
@@ -140,6 +143,45 @@ export async function addToPlan(entry: Pick<PlanEntry, 'day' | 'meal' | 'recipeI
   const record: PlanEntry = { ...newBase(), ...entry, order: (await planBetween(entry.day, entry.day)).length }
   await save(['plan', record])
   return () => remove(['plan', record])
+}
+
+// ---------- Einkaufsliste ----------
+
+export const shoppingItems = async () =>
+  (await db.shopping.filter(alive).toArray()).sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.name.localeCompare(b.name, 'de'))
+
+/** Für heute und die nächsten sechs Tage geplant und noch nicht gegessen. */
+export async function plannedMeals(today: Day): Promise<PlanEntry[]> {
+  const eaten = new Set((await diaryBetween(addDays(today, -7), addDays(today, 7))).map((entry) => entry.planEntryId))
+  return (await planBetween(today, addDays(today, 6))).filter((entry) => !eaten.has(entry.id))
+}
+
+/**
+ * Bringt die Einkaufsliste auf den Stand des Plans. Zählt nicht als ungesicherte Änderung,
+ * weil sich die Zeilen jederzeit neu berechnen lassen.
+ */
+export async function syncShopping(today: Day): Promise<void> {
+  await db.transaction('rw', [db.shopping, db.plan, db.diary, db.recipes, db.foods], async () => {
+    const [planned, existing, foods] = await Promise.all([plannedMeals(today), shoppingItems(), allFoods()])
+    const recipes = new Map((await db.recipes.filter(alive).toArray()).map((recipe): [Id, Recipe] => [recipe.id, recipe]))
+    const current = new Set(planned.map((entry) => entry.id))
+    const goneIds = [...new Set(existing.flatMap((item) => item.planEntryIds))].filter((id) => !current.has(id))
+    // Aus dem Plan Gelöschtes wurde nicht gegessen, sein Einkauf ist also noch da. Verschobenes ebenso.
+    const used = (await db.plan.bulkGet(goneIds))
+      .filter((entry): entry is PlanEntry => !!entry && alive(entry) && entry.day <= addDays(today, 6))
+    await db.shopping.bulkPut(syncItems(existing, collectNeeds(planned, recipes, foods), collectNeeds(used, recipes, foods), now()))
+  })
+}
+
+export const toggleItem = (item: ShoppingItem) => save(['shopping', toggled(item)])
+
+/** Versteht auch „2 Packungen Milch“. */
+export async function addShoppingItem(text: string) {
+  const base = newBase()
+  const { name, amount, amountMax, unit, note } = parseIngredient(text)
+  await save(['shopping', {
+    ...base, name: note ? `${name}, ${note}` : name, amount: amountMax ?? amount, unit, origin: 'manual', mergeKey: `eigen|${base.id}`, planEntryIds: [], checked: false,
+  }])
 }
 
 // ---------- Gewicht und Ziele ----------
