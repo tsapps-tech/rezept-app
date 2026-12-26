@@ -90,7 +90,8 @@ export function SettingsScreen() {
       {sheet === 'sources' && (
         <Sheet title="Bausteine und Lizenzen" onClose={close}>
           <p>Die App nutzt ausschließlich kostenlose, freie Bausteine:</p>
-          <p>React, Vite und fflate (MIT), Dexie (Apache 2.0), Symbole von Lucide (ISC), Schriften Source Serif 4 und Source Sans 3 von Adobe (SIL Open Font License 1.1).</p>
+          <p>React, Vite und fflate (MIT), Dexie (Apache 2.0), Symbole von Lucide (ISC), Schriften Source Serif 4 und Source Sans 3 von Adobe (SIL Open Font License 1.1), Zutatenbilder aus Fluent Emoji von Microsoft (MIT, teils umgefärbt).</p>
+          <p>Nährwerte der Grundzutaten: Max Rubner-Institut (2025), Bundeslebensmittelschlüssel (BLS), Version 4.0, Karlsruhe, DOI 10.25826/Data20251217-134202-0, <a className="wann" href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noreferrer">CC BY 4.0</a>. Für die App ausgewählt und umgewandelt. Übliche Gewichte wie „1 Zwiebel“ sind eigene Schätzungen.</p>
           <a className="knopf knopf--zweit" href="./lizenzen.txt" target="_blank" rel="noreferrer">Lizenztexte öffnen</a>
         </Sheet>
       )}

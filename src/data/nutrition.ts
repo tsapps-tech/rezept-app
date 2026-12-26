@@ -1,5 +1,5 @@
 import type {
-  DiaryEntry, Food, NutrientKey, Nutrients, NutrientSums, Recipe, Snapshot,
+  DiaryEntry, Food, Ingredient, NutrientKey, Nutrients, NutrientSums, Recipe, Snapshot,
 } from './types'
 
 export const MAIN: NutrientKey[] =
@@ -11,7 +11,7 @@ export function toSums(nutrients: Nutrients, factor = 1, allEstimated = false): 
   for (const key of new Set([...MAIN, ...Object.keys(nutrients) as NutrientKey[]])) {
     const value = nutrients[key]
     sums[key] = value
-      ? { amount: value.amount * factor, estimated: allEstimated || value.quality === 'estimated', missing: 0 }
+      ? { amount: value.amount * factor, estimated: value.quality === 'estimated' || (allEstimated && value.amount !== 0), missing: 0 }
       : { amount: 0, estimated: false, missing: 1 }
   }
   return sums
@@ -43,15 +43,21 @@ export function add(items: NutrientSums[]): NutrientSums {
   return total
 }
 
+/** Nährwerte einer Zutat fürs ganze Rezept. */
+export function ingredientSums(ingredient: Ingredient, foods: Map<string, Food>): NutrientSums {
+  const food = ingredient.foodId ? foods.get(ingredient.foodId) : undefined
+  if (!food) return toSums({})
+  if (ingredient.baseAmount !== undefined) return toSums(food.nutrients, ingredient.baseAmount / 100, ingredient.baseAmountEstimated)
+  // Ohne Menge ist nur sicher, was gar nicht enthalten ist: Salz hat in jeder Menge 0 kcal, der Salzwert selbst fehlt.
+  return toSums(Object.fromEntries(Object.entries(food.nutrients).filter(([, value]) => value?.amount === 0)))
+}
+
 export function recipePerServing(recipe: Recipe, foods: Map<string, Food>): NutrientSums {
   if (recipe.nutritionFrom === 'source') return toSums(recipe.statedPerServing ?? {})
-  const parts = recipe.ingredients.filter((ingredient) => !ingredient.ignoreNutrition).map((ingredient) => {
-    const food = ingredient.foodId ? foods.get(ingredient.foodId) : undefined
-    return food && ingredient.baseAmount !== undefined
-      ? toSums(food.nutrients, ingredient.baseAmount / 100, ingredient.baseAmountEstimated)
-      : toSums({})
-  })
-  return scale(add(parts), 1 / recipe.servings)
+  const parts = recipe.ingredients.filter((ingredient) => !ingredient.ignoreNutrition)
+  // Ein Rezept ohne Zutaten hat unbekannte Nährwerte, nicht 0.
+  if (!parts.length) return toSums({})
+  return scale(add(parts.map((ingredient) => ingredientSums(ingredient, foods))), 1 / recipe.servings)
 }
 
 export function foodSnapshot(food: Food, takenAt: string): Snapshot {
