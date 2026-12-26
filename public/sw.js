@@ -23,10 +23,11 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const { request } = event
   if (request.method !== 'GET' || new URL(request.url).origin !== location.origin) return
-  // Seite: zuerst frisch aus dem Netz, sonst gespeichert. Übrige Dateien: zuerst gespeichert.
+  // Seite: zuerst frisch aus dem Netz, bei schlechtem Empfang nach 2,5 Sekunden die gespeicherte.
+  // Übrige Dateien: zuerst gespeichert.
   event.respondWith(
     request.mode === 'navigate'
-      ? fetch(request).catch(async () => (await caches.match('./')) ?? Response.error())
+      ? fetch(request, { signal: AbortSignal.timeout(2500) }).catch(async () => (await caches.match('./')) ?? Response.error())
       : caches.match(request).then((hit) => hit ?? fetch(request)),
   )
 })

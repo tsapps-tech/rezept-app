@@ -1,6 +1,6 @@
 # Datenmodell und lokale Datenbank
 
-Stand: 26.12.2026, Strukturversion 1. Das ist der Plan für das Grundgerüst, in der App ist er noch nicht eingebaut.
+Stand: 26.12.2026, Strukturversion 1. Umgesetzt in `src/data`. Lebensmittelsuche, Zutaten und Einkaufsliste folgen, ihre Tabellen gibt es schon.
 
 ## Grundregeln
 
@@ -64,7 +64,7 @@ Eine ZIP-Datei mit `daten.json` (alle Tabellen außer `device`, mit Strukturvers
 - Einspielen prüft zuerst die ganze Datei und ersetzt dann alles in einem Schritt. Bei einem Fehler bleibt der alte Stand.
 - Sicherungen einer älteren Struktur werden umgewandelt, Sicherungen einer neueren abgelehnt.
 - Die Datei ist nicht verschlüsselt. Darauf muss die App hinweisen.
-- Eine Web-App kann auf dem iPhone nicht von selbst in „Dateien“ speichern. Sie erinnert daran, wenn sieben Tage lang keine Sicherung entstand und es Änderungen gibt.
+- Eine Web-App kann auf dem iPhone nicht von selbst in „Dateien“ speichern. Sie erinnert daran, wenn die älteste ungesicherte Änderung sieben Tage alt ist.
 - Beim ersten Start `navigator.storage.persist()` aufrufen. Das [senkt das Risiko](https://webkit.org/blog/14403/updates-to-storage-policy/), dass Safari Daten bei Platzmangel löscht, ersetzt aber keine Sicherung.
 
 ## Struktur später ändern
@@ -89,4 +89,4 @@ Ein Prototyp mit Dexie 4.4.7 lief am 26.12.2026 in Chromium durch 22 Prüfungen:
 
 Auch mit fünf Jahren Tagebuch (21.912 Einträge) und 300 Fotos bleibt es schnell: ein Tag lädt in 2 ms, ein Jahr in 0,3 s, eine Sicherung mit 91 MB entsteht in etwa 3 s. Gemessen auf einem Rechner, nicht auf dem iPhone.
 
-Offen bis zum Einbau: Sicherung und Umbau auf dem iPhone, besonders Tempo und Speicherbedarf bei vielen Fotos.
+Offen: Sicherung und Umbau auf dem iPhone, besonders Tempo und Speicherbedarf bei vielen Fotos.
