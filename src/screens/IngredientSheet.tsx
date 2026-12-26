@@ -1,25 +1,23 @@
-import { ArrowDown, ArrowUp, ChevronRight, Pencil, Plus, Search } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChevronRight, CircleAlert, Pencil } from 'lucide-react'
 import { useState } from 'react'
-import { createPortal } from 'react-dom'
 import { plain } from '../data/catalog'
 import { parseAmount, UNIT_CHOICES } from '../data/ingredients'
-import { findFood, foodFromBls, searchBls, weigh, withFood, type Bls } from '../data/matching'
+import { findFood, weigh, withFood, type Bls } from '../data/matching'
 import { ingredientSums } from '../data/nutrition'
-import { newBase } from '../data/store'
-import type { BaseUnit, Food, Id, Ingredient, Recipe } from '../data/types'
-import { amountText, inputText, kcal, kcalText, known, number } from '../format'
-import { checkNumber, Choice, Field, Sheet, useCloseSheet } from '../ui'
-import { emptyForm, NutrientFields, readForm, toForm } from './NutrientFields'
-
-export const foodKcal = (food: Food) =>
-  food.nutrients.kcal ? `${kcal(food.nutrients.kcal.amount)} je 100\u00a0${food.per100}` : 'Kalorien unbekannt'
+import type { Food, Id, Ingredient, Recipe } from '../data/types'
+import { amountText, inputText, kcalText, known } from '../format'
+import { checkNumber, Field, useCloseSheet } from '../ui'
+import { OuterSheet } from './AddIngredientSheet'
+import { foodKcal, FoodPicker, OwnFoodForm } from './FoodPicker'
 
 interface Props {
   ingredient: Ingredient
   /** Gespeicherte und in diesem Rezept neu verwendete Lebensmittel */
   foods: Map<Id, Food>
   recipes: Recipe[]
-  bls?: Bls
+  bls: Bls | null | undefined
+  /** Öffnet gleich die Auswahl, um ein Lebensmittel zuzuordnen. */
+  assign?: boolean
   groups: string[]
   onClose: () => void
   /** Ohne Zutat wird sie entfernt. */
@@ -27,13 +25,10 @@ interface Props {
   onMove?: { up?: () => void; down?: () => void }
 }
 
-/** Liegt außerhalb des Rezeptformulars. Sonst würde „Übernehmen“ gleich das ganze Rezept speichern. */
-export const IngredientSheet = (props: Props) => createPortal(
-  <div onSubmit={(event) => event.stopPropagation()}><Sheet title="Zutat" onClose={props.onClose}><IngredientForm {...props} /></Sheet></div>,
-  document.body,
-)
+export const IngredientSheet = (props: Props) =>
+  <OuterSheet title="Zutat" onClose={props.onClose}><IngredientForm {...props} /></OuterSheet>
 
-function IngredientForm({ ingredient, foods: saved, recipes, bls, groups, onChange, onMove }: Props) {
+function IngredientForm({ ingredient, foods: saved, recipes, bls, groups, assign, onChange, onMove }: Props) {
   const close = useCloseSheet()
   const [name, setName] = useState(ingredient.name)
   const [amount, setAmount] = useState(() => (ingredient.amount === undefined ? ''
@@ -43,7 +38,7 @@ function IngredientForm({ ingredient, foods: saved, recipes, bls, groups, onChan
   const [group, setGroup] = useState(ingredient.group ?? '')
   const [ignore, setIgnore] = useState(ingredient.ignoreNutrition ?? false)
   const [food, setFood] = useState<Food | undefined>(() => saved.get(ingredient.foodId ?? ''))
-  const [view, setView] = useState<'form' | 'search' | { own?: Food }>('form')
+  const [view, setView] = useState<'form' | 'search' | { own?: Food; name?: string }>(assign ? 'search' : 'form')
 
   const read = parseAmount(amount)
   const amountError = amount.trim() && read.amount === undefined ? 'Gib eine Menge ein, zum Beispiel 200 oder 1/2.' : undefined
@@ -73,19 +68,28 @@ function IngredientForm({ ingredient, foods: saved, recipes, bls, groups, onChan
     setName(text)
     // Ein anderer Name meint ein anderes Lebensmittel. Das alte stehen zu lassen, gäbe unbemerkt falsche Kalorien.
     if (plain(text) !== plain(name)) {
-      setFood(plain(text) === plain(ingredient.name) ? saved.get(ingredient.foodId ?? '') : findFood(text, saved, recipes, bls))
+      setFood(plain(text) === plain(ingredient.name) ? saved.get(ingredient.foodId ?? '') : findFood(text, saved, recipes, bls ?? undefined))
       setOwn(undefined)
     }
   }
-  const pick = (next: Food) => { setFood(next); setOwn(undefined); setView('form') }
+  /** Ohne Lebensmittel ist es ein Gewürz ohne Nährwerte. */
+  const pick = (next: Food | undefined) => { setFood(next); setIgnore(!next); setOwn(undefined); setView('form') }
 
-  if (view === 'search') return <FoodSearch start={name} foods={saved} bls={bls} onPick={pick} onOwn={() => setView({})} onBack={() => setView('form')} />
-  if (typeof view === 'object') return <OwnFoodForm food={view.own} name={name} onSave={pick} onBack={() => setView(view.own ? 'form' : 'search')} />
+  if (view === 'search') {
+    return (
+      <FoodPicker start={name} foods={saved} recipes={recipes} bls={bls} onPick={(choice) => pick(choice.food)} onOwn={(text) => setView({ name: text })}>
+        <button type="button" className="knopf knopf--text" onClick={() => setView('form')}>Zurück zur Zutat</button>
+      </FoodPicker>
+    )
+  }
+  if (typeof view === 'object') return <OwnFoodForm food={view.own} name={view.name || name} onSave={pick} onBack={() => setView(view.own ? 'form' : 'search')} />
 
   const linked = withFood(draft, food)
   const result: Ingredient = food && ownWeight?.value !== undefined
     ? { ...linked, baseAmount: ownWeight.value, baseAmountEstimated: undefined } : linked
-  const valid = name.trim() && !amountError && !ownWeight?.error
+  // Eine Zutat mit Nährwerten darf sie nicht durch Umbenennen verlieren. Ältere ohne Zuordnung bleiben änderbar.
+  const lost = !food && !ignore && saved.has(ingredient.foodId ?? '')
+  const valid = name.trim() && !amountError && !ownWeight?.error && !lost
   const sums = food && ingredientSums(result, new Map([[food.id, food]]))
 
   return (
@@ -116,6 +120,7 @@ function IngredientForm({ ingredient, foods: saved, recipes, bls, groups, onChan
           <span className="mahlzeit-text">{food ? <><span>{food.name}</span><span className="leise">{foodKcal(food)}</span></> : <span>Lebensmittel wählen</span>}</span>
           <ChevronRight size={20} />
         </button>
+        {lost && <span className="meldung"><CircleAlert size={18} />Für „{name.trim()}“ ist nichts hinterlegt. Wähle ein Lebensmittel aus.</span>}
         {food?.source.kind === 'own' && <button type="button" className="knopf knopf--text knopf--klein" onClick={() => setView({ own: food })}><Pencil size={18} />Werte ändern</button>}
       </div>
       {food && !ignore && !(exactUnit && !own && usual.amount === draft.amount) && (
@@ -148,60 +153,6 @@ function IngredientForm({ ingredient, foods: saved, recipes, bls, groups, onChan
       </details>
       <button className="knopf" disabled={!valid}>Übernehmen</button>
       <button type="button" className="knopf knopf--loeschen" onClick={() => { onChange(undefined); close() }}>Zutat entfernen</button>
-    </form>
-  )
-}
-
-function FoodSearch({ start, foods, bls, onPick, onOwn, onBack }: {
-  start: string; foods: Map<Id, Food>; bls?: Bls; onPick: (food: Food) => void; onOwn: () => void; onBack: () => void
-}) {
-  const [text, setText] = useState(start)
-  const words = plain(text).split(' ')
-  const own = [...foods.values()].filter((food) => words.every((word) => plain(food.name).includes(word)))
-  const ownCodes = new Set(own.map((food) => food.source.externalId))
-  const found = bls ? searchBls(bls, text).filter((item) => !ownCodes.has(item.code)) : []
-  const row = (key: string, name: string, info: string, choose: () => void) => (
-    <li key={key}><button type="button" className="mahlzeit" onClick={choose}><span className="mahlzeit-text"><span>{name}</span><span className="leise">{info}</span></span></button></li>
-  )
-  return (
-    <div className="stapel">
-      <label className="suche"><Search size={20} />
-        <input type="search" aria-label="Lebensmittel suchen" placeholder="Lebensmittel suchen" value={text} onChange={(event) => setText(event.target.value)} />
-      </label>
-      <ul className="treffer">
-        {own.slice(0, 15).map((food) => row(food.id, food.name, `${foodKcal(food)}, ${food.source.kind === 'own' ? 'eigenes Lebensmittel' : 'schon verwendet'}`, () => onPick(food)))}
-        {found.map((item) => row(item.code, item.name, item.nutrients.kcal ? `${number(item.nutrients.kcal.amount)}\u00a0kcal je 100\u00a0g` : 'Kalorien unbekannt', () => onPick(foodFromBls(item, bls!.version))))}
-      </ul>
-      {!own.length && !found.length && <p>{bls ? 'Nichts gefunden. Versuch ein kürzeres Wort oder leg das Lebensmittel selbst an.' : 'Die Lebensmitteldaten sind gerade nicht verfügbar. Du kannst das Lebensmittel selbst anlegen.'}</p>}
-      <button type="button" className="knopf knopf--zweit" onClick={onOwn}><Plus size={21} />Eigenes Lebensmittel anlegen</button>
-      <button type="button" className="knopf knopf--text" onClick={onBack}>Zurück zur Zutat</button>
-    </div>
-  )
-}
-
-/** Werte von der Packung. */
-function OwnFoodForm({ food, name: startName, onSave, onBack }: { food?: Food; name: string; onSave: (food: Food) => void; onBack: () => void }) {
-  const [name, setName] = useState(food?.name ?? startName)
-  const [per100, setPer100] = useState<BaseUnit>(food?.per100 ?? 'g')
-  const [form, setForm] = useState(() => (food
-    ? toForm(food.nutrients, Object.values(food.nutrients).some((value) => value?.quality === 'estimated')) : emptyForm))
-  const nutrients = readForm(form)
-  const valid = name.trim() && nutrients && Object.keys(nutrients).length > 0
-  return (
-    <form className="stapel" onSubmit={(event) => {
-      event.preventDefault()
-      if (!valid) return
-      onSave({
-        ...(food ?? { ...newBase(), portions: [], source: { kind: 'own' }, edited: false, favorite: false }),
-        name: name.trim(), per100, nutrients,
-      })
-    }}>
-      <p>Die Werte stehen auf der Packung in der Nährwerttabelle.</p>
-      <Field label="Name" value={name} onChange={setName} maxLength={120} />
-      <Choice<BaseUnit> label="Werte gelten je" value={per100} options={[['g', 'je 100 g'], ['ml', 'je 100 ml']]} onChange={setPer100} />
-      <NutrientFields form={form} onChange={setForm} />
-      <button className="knopf" disabled={!valid}>Lebensmittel übernehmen</button>
-      <button type="button" className="knopf knopf--text" onClick={onBack}>Zurück</button>
     </form>
   )
 }
