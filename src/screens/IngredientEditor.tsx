@@ -82,7 +82,7 @@ export function IngredientEditor({ list, foods, bls, onChange }: {
     onChange(next, foods)
   }
   const index = current ? list.indexOf(current) : -1
-  const seasonings = list.filter((ingredient) => isSeasoning(ingredient) && ingredient.amount === undefined && gap(ingredient, foods))
+  const seasonings = list.filter((ingredient) => isSeasoning(ingredient) && gap(ingredient, foods))
 
   return (
     <>
@@ -118,7 +118,7 @@ export function IngredientEditor({ list, foods, bls, onChange }: {
       </div>
       {seasonings.length > 0 && (
         <div className="erinnerung">
-          <span>{seasonings.map(({ name }) => name).join(', ')}: ohne Menge, macht bei den Kalorien kaum etwas aus.</span>
+          <span>{seasonings.map(({ name }) => name).join(', ')}: macht bei den Kalorien kaum etwas aus.</span>
           <button type="button" className="knopf knopf--text" onClick={() => onChange(list.map((entry) => (seasonings.includes(entry) ? { ...entry, ignoreNutrition: true } : entry)), foods)}>Nicht mitzählen</button>
         </div>
       )}

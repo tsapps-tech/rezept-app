@@ -2,7 +2,8 @@ import 'fake-indexeddb/auto'
 import { expect, test } from 'vitest'
 import { catalog, findEntry, pictureFor, plain } from './catalog'
 import { parseIngredient } from './ingredients'
-import { weigh, withFood } from './matching'
+import blsFile from '../../public/bls.json'
+import { findFood, readBls, searchBls, weigh, withFood, type BlsFile } from './matching'
 import { recipePerServing } from './nutrition'
 import { newBase, newRecipe } from './store'
 import type { Food, Nutrients, Recipe } from './types'
@@ -71,4 +72,23 @@ test('Rezept: Summe je Portion, Lücken und Schätzungen bleiben sichtbar', () =
   expect(salted.kcal).toEqual({ amount: 350, estimated: false, missing: 0 })
   expect(salted.salt?.missing).toBe(2)
   expect(cook().kcal).toEqual({ amount: 0, estimated: false, missing: 1 })
+})
+
+test('Bundeslebensmittelschlüssel: jeder Schlüssel stimmt, die Werte sind plausibel', () => {
+  const bls = readBls(blsFile as unknown as BlsFile)
+  expect(bls.foods.length).toBeGreaterThan(7000)
+  for (const { name, bls: code } of catalog) if (code) expect(bls.byCode.has(code), name).toBe(true)
+  const kcalOf = (name: string) => findFood(name, new Map(), [], bls)?.nutrients.kcal
+  expect(kcalOf('Zwiebeln')).toEqual({ amount: 34, quality: 'reference' })
+  expect(kcalOf('Olivenöl')?.amount).toBeCloseTo(899, -1)
+  expect(kcalOf('Hackfleisch')?.quality).toBe('estimated')
+  expect(kcalOf('Salz')).toEqual({ amount: 0, quality: 'reference' })
+  expect(kcalOf('Oregano')).toBeUndefined()
+  expect(['zwiebel', 'mehl', 'Käse'].map((text) => searchBls(bls, text)[0].name)).toEqual(['Speisezwiebel roh', 'Weizen Mehl, Type 405', 'Gouda 48 % Fett i. Tr.'])
+})
+
+test('Eine frühere Wahl des Nutzers geht vor', () => {
+  const own = food(kcal(123), { source: { kind: 'own' } })
+  const recipe = { ...newRecipe(), ingredients: [withFood(parseIngredient('200 g Oma Käse'), own)] }
+  expect(findFood('oma käse', new Map([[own.id, own]]), [recipe], undefined)).toBe(own)
 })
