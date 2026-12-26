@@ -1,7 +1,7 @@
 // Sammelt die Lizenztexte aller Bausteine, die mit der App ausgeliefert werden.
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 
-const packages = ['react', 'react-dom', 'scheduler', 'dexie', 'fflate', 'lucide-react']
+const packages = ['react', 'react-dom', 'scheduler', 'dexie', 'fflate', 'lucide-react', 'tesseract.js', 'tesseract.js-core']
 const texts = packages.map((name) => {
   const file = readdirSync(`node_modules/${name}`).find((entry) => /^licen[sc]e/i.test(entry))
   if (!file) throw new Error(`Lizenztext von ${name} fehlt`)
