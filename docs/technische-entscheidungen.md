@@ -21,7 +21,7 @@ Getestet mit Safari 27.3, gestartet vom Home-Bildschirm.
 | Texterkennung | Läuft in etwa 1 Sekunde, Genauigkeit noch nicht bewertet |
 | Start ohne Internet | Klappt |
 
-Noch offen: Haltbarkeit der Daten über Wochen und Import von Rezept-Webseiten über einen Kurzbefehl.
+Noch offen: Haltbarkeit der Daten über Wochen und Import über die Kurzbefehle (Abschnitt 5).
 
 ## 3. Datenmodell und Sicherung (26.12.2026)
 
@@ -39,6 +39,15 @@ Der vollständige Plan steht in [datenmodell.md](datenmodell.md).
 - **Rezepte im Speicher:** Alle Rezepte werden beim Start geladen, Fotos erst bei Bedarf. Das ist bei einigen hundert Rezepten unproblematisch.
 - **Darstellung (Hell/Dunkel):** Liegt in `localStorage` statt in der Datenbank, damit die Farben vor dem ersten Bild stimmen. Sie ist deshalb nicht in der Sicherung.
 - **Sicherung in zwei Schritten:** Erst Datei erstellen, dann speichern. Das iPhone erlaubt den Teilen-Dialog nur direkt nach einem Tippen.
-- **Barcode und Texterkennung:** `src/scanner.ts` und `src/ocr.ts` sind auf dem iPhone geprüft, aber noch nicht eingebunden. Vor dem Einbau der Texterkennung `scripts/copy-ocr.mjs` wieder in `dev` und `build` aufnehmen.
+- **Barcode:** `src/scanner.ts` ist auf dem iPhone geprüft, aber noch nicht eingebunden.
 - **Neue Bausteine:** fflate (MIT), lucide-react (ISC). Nur zum Testen: vitest (MIT), fake-indexeddb (Apache 2.0).
 - **Voraussetzung:** Safari ab 17.5, Chrome und Edge ab 123, Firefox ab 125 wegen `light-dark()` und Popover.
+
+## 5. Rezeptimport (26.12.2026)
+
+- **Übergabe über die Zwischenablage:** Das iPhone kann einer Web-App auf dem Home-Bildschirm nichts über „Teilen“ schicken, und ein Link öffnet Safari mit getrenntem Speicher. Deshalb kopieren die Kurzbefehle nur, eingefügt wird in der App.
+- **Instagram:** Der Text kommt vom Bildschirm des Nutzers, per Kopieren oder Bildschirmfoto. Die App ruft Instagram nie selbst ab und braucht kein Passwort. Rezepte, die nur im Video gesprochen werden, lassen sich nicht lesen.
+- **Webseiten:** Ein Skript im Kurzbefehl liest die geöffnete Safari-Seite (`PAGE_SCRIPT` in `src/import/page.ts`). Es liefert Rohdaten, ausgewertet wird in der App. Einmal eingerichtete Skripte lassen sich nicht aktualisieren, deshalb muss `readPage` alte Fassungen weiter verstehen.
+- **Auswertung mit festen Regeln, ohne KI:** Fehlendes bleibt leer. Nährwerte gelten nur, wenn „pro Portion“ dabeisteht, sonst landen sie in der Notiz.
+- **Kontrolle:** Jeder Import öffnet den Editor. Gespeichert wird erst dort. Nur ein gemerkter Link wird sofort als Entwurf (`draft`) gespeichert.
+- **Texterkennung:** Tesseract.js mit eigenen Dateien (5 MB). Sie werden bei der ersten Benutzung geladen und bleiben dann offline verfügbar.

@@ -41,6 +41,7 @@ export function Recipes() {
   const big = word ? undefined : shown.find((r) => r.imageId && r.favorite) ?? shown.find((r) => r.imageId)
   const small = shown.filter((r) => r !== big)
   const info = (recipe: Recipe) => {
+    if (recipe.status === 'draft') return 'Noch zu ergänzen'
     const sums = recipePerServing(recipe, foods)
     return [totalMinutes(recipe) && duration(totalMinutes(recipe)), known(sums.kcal) && kcalText(sums)].filter(Boolean).join(', ')
   }
@@ -54,7 +55,7 @@ export function Recipes() {
             <RoundButton label={search === undefined ? 'Suchen' : 'Suche schließen'} onClick={() => setSearch(search === undefined ? '' : undefined)}>
               {search === undefined ? <Search /> : <X />}
             </RoundButton>
-            <Link to="rezept-neu" className="rundknopf" aria-label="Neues Rezept"><Plus /></Link>
+            <Link to="rezept-import" className="rundknopf" aria-label="Neues Rezept"><Plus /></Link>
           </span>}
         </div>
         {search !== undefined && <label className="suche"><Search size={20} />
@@ -94,8 +95,8 @@ export function Recipes() {
       {!recipes.length ? (
         <div className="inhalt leer">
           <h2 className="abschnitt">Noch keine Rezepte</h2>
-          <span>Leg dein erstes Rezept an. Am schönsten wird es mit einem eigenen Foto.</span>
-          <Link to="rezept-neu" className="knopf"><Plus />Rezept anlegen</Link>
+          <span>Hol dir eins aus Instagram oder von einer Webseite, oder schreib es selbst.</span>
+          <Link to="rezept-import" className="knopf"><Plus />Rezept anlegen</Link>
         </div>
       ) : !shown.length && <p className="inhalt">{word ? 'Kein Rezept mit diesem Namen gefunden.' : FILTERS[filter].empty}</p>}
     </>

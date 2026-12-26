@@ -284,3 +284,15 @@ details:not(.naehrwerte) > .zwei { padding-top: 6px }
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after, ::backdrop { transition: none !important; animation: none !important }
 }
+
+/* ---------- Import ---------- */
+.wege { display: flex; flex-direction: column }
+.wege .abschnitt { margin-bottom: 8px }
+.weg { position: relative; display: flex; align-items: center; gap: 14px; min-height: 72px; padding: 8px 0; cursor: pointer }
+.weg-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px }
+.weg-text b { font-weight: 600 }
+.weg > svg { color: var(--text-leise) }
+.anleitung { display: flex; flex-direction: column; gap: 14px; counter-reset: schritt }
+.anleitung li { position: relative; padding-left: 38px; counter-increment: schritt }
+.anleitung li::before { content: counter(schritt); position: absolute; left: 0; top: -2px; color: var(--akzent); font: 600 1.5625rem/1.12 var(--serif) }
+.anleitung .knopf { display: flex; margin-top: 10px }
