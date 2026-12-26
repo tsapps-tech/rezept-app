@@ -1,0 +1,24 @@
+# Signiert den Kurzbefehl fürs iPhone. Apple verlangt dafür einen Mac, bei öffentlichen Projekten ist der hier kostenlos.
+name: Kurzbefehl signieren
+on:
+  push:
+    branches-ignore: [main]
+    paths: [kurzbefehl/**, .github/workflows/kurzbefehl.yml]
+permissions:
+  contents: read
+jobs:
+  sign:
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          sw_vers
+          python3 kurzbefehl/bauen.py An-Rezept-App.unsigned.shortcut
+          shortcuts sign --mode anyone --input An-Rezept-App.unsigned.shortcut --output An-Rezept-App.shortcut
+          ls -l *.shortcut
+          head -c 4 An-Rezept-App.shortcut
+      - uses: actions/upload-artifact@v7
+        with:
+          name: kurzbefehl
+          path: An-Rezept-App.shortcut
