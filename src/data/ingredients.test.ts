@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { parseIngredient, parseIngredients } from './ingredients'
+import { parseAmount, parseIngredient, parseIngredients } from './ingredients'
 
 const read = (line: string) => {
   const { amount, amountMax, unit, name, note } = parseIngredient(line)
@@ -59,4 +59,9 @@ test('Zwischenüberschriften und Gewürzpaare', () => {
 test('Was sich nicht deuten lässt, geht nicht verloren', () => {
   expect(parseIngredient('200 g')).toMatchObject({ name: '200 g' })
   expect(parseIngredient('0 g Salz').amount).toBeUndefined()
+})
+
+test('Mengenfeld', () => {
+  expect(['200', '1/2', '1,5', '2-3'].map(parseAmount)).toEqual([{ amount: 200 }, { amount: 0.5 }, { amount: 1.5 }, { amount: 2, amountMax: 3 }])
+  expect(['', 'viel', '200 g'].map((text) => parseAmount(text).amount)).toEqual([undefined, undefined, undefined])
 })

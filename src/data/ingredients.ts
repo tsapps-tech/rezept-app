@@ -117,7 +117,7 @@ export function parseIngredient(line: string): Ingredient {
 }
 
 /** Zwischenüberschrift: endet mit Doppelpunkt oder beginnt mit „Für“, und enthält keine Menge. */
-function heading(line: string): string | undefined {
+export function heading(line: string): string | undefined {
   const text = clean(line)
   const title = text.replace(/\s*:$/, '')
   const isHeading = title.length > 0 && title.length <= 60 && !new RegExp(`^${NUMBER}`).test(title)
@@ -147,4 +147,10 @@ export function parseIngredients(text: string): Ingredient[] {
     found.push(...items.map((item) => (group ? { ...item, group } : item)))
   }
   return found
+}
+
+/** Liest ein Mengenfeld: „200“, „1/2“ oder „2-3“. */
+export function parseAmount(text: string): Pick<Ingredient, 'amount' | 'amountMax'> {
+  const { amount, amountMax, unit, name } = parseIngredient(`${text} Zutat`)
+  return name === 'Zutat' && !unit ? { amount, amountMax } : {}
 }

@@ -1,5 +1,6 @@
 import { addDays, toDate } from './data/days'
-import type { Day, Meal, NutrientKey, NutrientSum, NutrientSums, Recipe } from './data/types'
+import { unitText } from './data/ingredients'
+import type { Day, Ingredient, Meal, NutrientKey, NutrientSum, NutrientSums, Recipe } from './data/types'
 
 const NBSP = '\u00a0'
 
@@ -31,7 +32,30 @@ export function sumText(sum: NutrientSum | undefined, format: (value: number) =>
   if (!sum || !known(sum, items)) return '–'
   return (sum.missing ? 'mind. ' : '') + format(sum.amount)
 }
-export const kcalText = (sums: NutrientSums) => (known(sums.kcal) ? sumText(sums.kcal, kcal) : 'Kalorien unbekannt')
+/** Wie sumText, zusätzlich mit „ca.“ für geschätzte Werte. */
+export const roughText = (sum: NutrientSum | undefined, format: (value: number) => string) =>
+  sumText(sum, (value) => (sum?.estimated ? 'ca. ' : '') + format(value))
+export const kcalText = (sums: NutrientSums) => (known(sums.kcal) ? roughText(sums.kcal, kcal) : 'Kalorien unbekannt')
+
+const FRACTIONS: [number, string][] = [[0.25, '¼'], [1 / 3, '⅓'], [0.5, '½'], [2 / 3, '⅔'], [0.75, '¾']]
+/** Küchenübliche Schreibweise: „1½“ statt „1,5“, ab 10 gerundet. */
+function kitchenNumber(value: number): string {
+  if (value >= 10) return number(value)
+  const whole = Math.floor(value + 0.02)
+  const rest = value - whole
+  if (Math.abs(rest) < 0.02) return number(whole)
+  const sign = FRACTIONS.find(([part]) => Math.abs(part - rest) < 0.02)?.[1]
+  return sign ? `${whole || ''}${sign}` : number(value, value < 1 ? 2 : 1)
+}
+/** Menge einer Zutat, etwa „200 g“ oder „2–3 Zehen“. Leer, wenn keine Menge bekannt ist. */
+export function amountText({ amount, amountMax, unit }: Pick<Ingredient, 'amount' | 'amountMax' | 'unit'>, factor = 1): string {
+  if (amount === undefined) return ''
+  const metric = unit && /^(g|kg|ml|cl|dl|l)$/.test(unit)
+  const show = (value: number) => (metric ? number(value, value < 10 ? 2 : 0) : kitchenNumber(value))
+  const [low, high] = [amount * factor, amountMax === undefined ? undefined : amountMax * factor]
+  const text = high === undefined ? show(low) : `${show(low)}–${show(high)}`
+  return unit ? `${text}${NBSP}${unitText(unit, high ?? low)}` : text
+}
 
 export function duration(minutes: number): string {
   const hours = Math.floor(minutes / 60)
