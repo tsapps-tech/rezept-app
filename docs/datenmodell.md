@@ -1,6 +1,6 @@
 # Datenmodell und lokale Datenbank
 
-Stand: 26.12.2026, Strukturversion 1. Umgesetzt in `src/data`. Lebensmittelsuche, Zutaten und Einkaufsliste folgen, ihre Tabellen gibt es schon.
+Stand: 26.12.2026, Strukturversion 1. Umgesetzt in `src/data`. Lebensmittelsuche und Zutaten folgen, ihre Tabellen gibt es schon.
 
 ## Grundregeln
 

@@ -1,4 +1,4 @@
-import { Check, ChevronLeft, ChevronRight, Plus } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Plus, ShoppingBasket } from 'lucide-react'
 import { useState } from 'react'
 import { addDays } from '../data/days'
 import { recipePerServing } from '../data/nutrition'
@@ -6,6 +6,7 @@ import { diaryBetween, planBetween } from '../data/store'
 import type { Day, PlanEntry } from '../data/types'
 import { dateFull, dateLong, dayNumber, kcalText, known, MEAL_NAME, MEALS, weekdayShort } from '../format'
 import { useLibrary, useLive, useToday } from '../live'
+import { Link } from '../router'
 import { Photo, RoundButton } from '../ui'
 import { LogPlannedSheet, PlanEntrySheet, PlanSheet } from './sheets'
 
@@ -33,6 +34,7 @@ export function Plan() {
             <RoundButton label="Sieben Tage weiter" onClick={() => setOffset(offset + 7)}><ChevronRight /></RoundButton>
           </span>
         </div>
+        <Link to="einkaufsliste" className="knopf knopf--zweit knopf--klein"><ShoppingBasket size={21} />Einkaufsliste</Link>
         <div className="zwischen mittig datum">
           <span className="leise">{dateLong(first)} bis {dateLong(last)}{data && `, ${count === 0 ? 'nichts' : count} geplant`}</span>
           {offset !== 0 && <button className="knopf knopf--text" onClick={() => setOffset(0)}>Zu heute</button>}

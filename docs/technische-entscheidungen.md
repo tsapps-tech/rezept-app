@@ -34,7 +34,7 @@ Der vollständige Plan steht in [datenmodell.md](datenmodell.md).
 
 ## 4. Grundgerüst (26.12.2026)
 
-- **Umfang:** Heute, Rezepte, Tagebuch, Plan, Verlauf, Ziele und Sicherung arbeiten mit echten Eingaben. Beispieldaten gibt es nicht. Zutaten, Kochmodus, Import, Barcode, Lebensmittelsuche und Einkaufsliste kommen später.
+- **Umfang:** Heute, Rezepte, Tagebuch, Plan, Verlauf, Ziele und Sicherung arbeiten mit echten Eingaben. Beispieldaten gibt es nicht. Zutaten, Kochmodus, Import, Barcode, Lebensmittelsuche und Einkaufsliste kommen später (Einkaufsliste: siehe 5).
 - **Navigation:** Eigener kleiner Router über den Adressteil nach `#`, weil GitHub Pages nur eine Seite ausliefert. Beim Öffnen eines Rezepts wächst das Foto aus der Karte (View Transitions).
 - **Rezepte im Speicher:** Alle Rezepte werden beim Start geladen, Fotos erst bei Bedarf. Das ist bei einigen hundert Rezepten unproblematisch.
 - **Darstellung (Hell/Dunkel):** Liegt in `localStorage` statt in der Datenbank, damit die Farben vor dem ersten Bild stimmen. Sie ist deshalb nicht in der Sicherung.
@@ -42,3 +42,11 @@ Der vollständige Plan steht in [datenmodell.md](datenmodell.md).
 - **Barcode und Texterkennung:** `src/scanner.ts` und `src/ocr.ts` sind auf dem iPhone geprüft, aber noch nicht eingebunden. Vor dem Einbau der Texterkennung `scripts/copy-ocr.mjs` wieder in `dev` und `build` aufnehmen.
 - **Neue Bausteine:** fflate (MIT), lucide-react (ISC). Nur zum Testen: vitest (MIT), fake-indexeddb (Apache 2.0).
 - **Voraussetzung:** Safari ab 17.5, Chrome und Edge ab 123, Firefox ab 125 wegen `light-dark()` und Popover.
+
+## 5. Einkaufsliste und Angebote (26.12.2026)
+
+- **Bedarf:** Zählt, was für heute und die nächsten sechs Tage geplant und noch nicht gegessen ist. Gegessenes wird vom abgehakten Vorrat abgezogen.
+- **Zusammenrechnen:** Nach Name und Einheit. Umgerechnet wird nur, was immer stimmt (kg in g, l in ml). Einzahl und Mehrzahl stehen in `src/data/groceries.ts`.
+- **Angebote:** Ein Knopf öffnet die passende Seite bei kaufDA. Eine kostenlose offizielle Schnittstelle gibt es nach unserer Suche nicht. Die [Nutzungsbedingungen](https://www.kaufda.de/AGB) (3e, Stand 24.09.2026) erlauben Links ausdrücklich, das Kopieren der Daten aber weitgehend nicht.
+- **Geprüfte Namen:** kaufDA hat nicht für jedes Wort eine Seite. Der Knopf erscheint nur bei Lebensmitteln aus der Liste in `groceries.ts`.
+- **Datenschutz:** Die App übergibt nur die Adresse der Seite, keinen Ort und keine Herkunftsadresse. Den Ort stellt man bei kaufDA ein.
