@@ -1,13 +1,14 @@
-import { ArrowUp, ChevronRight, Plus, X } from 'lucide-react'
-import { useEffect, useState, type ClipboardEvent, type KeyboardEvent } from 'react'
+import { ArrowUp, ChevronRight, ClipboardPaste, Plus, X } from 'lucide-react'
+import { useEffect, useState, type ClipboardEvent } from 'react'
 import { isSeasoning } from '../data/catalog'
-import { heading, parseIngredients } from '../data/ingredients'
+import { parseIngredients } from '../data/ingredients'
 import { findFood, loadBls, withFood, type Bls } from '../data/matching'
 import { ingredientSums } from '../data/nutrition'
 import type { Food, Id, Ingredient, Recipe, Step } from '../data/types'
 import { amountText, kcalText, known, number } from '../format'
 import { useLibrary } from '../live'
 import { RoundButton } from '../ui'
+import { AddIngredientSheet, PasteSheet } from './AddIngredientSheet'
 import { IngredientPicture } from './IngredientPicture'
 import { IngredientSheet } from './IngredientSheet'
 
@@ -55,26 +56,18 @@ export function IngredientEditor({ list, foods, bls, onChange }: {
   onChange: (list: Ingredient[], foods: Map<Id, Food>) => void
 }) {
   const { recipes } = useLibrary()
-  const [text, setText] = useState('')
+  const [adding, setAdding] = useState<'pick' | 'paste'>()
   const [group, setGroup] = useState<string | undefined>(list.at(-1)?.group)
   const [open, setOpen] = useState<Id>()
+  const [assign, setAssign] = useState(false)
   const current = list.find((ingredient) => ingredient.id === open)
 
-  function add(lines: string) {
-    const title = lines.includes('\n') ? undefined : heading(lines)
-    if (title !== undefined) { setGroup(title); setText(''); return }
+  function addLines(lines: string) {
     const added = parseIngredients(lines).map((item) => ({ ...item, group: item.group ?? group }))
     if (!added.length) return
     const result = linkAll(added, foods, recipes, bls)
     setGroup(added.at(-1)!.group)
     onChange([...list, ...result.linked], result.foods)
-    setText('')
-  }
-  function paste(event: ClipboardEvent<HTMLTextAreaElement>) {
-    const pasted = event.clipboardData.getData('text')
-    if (!/\S\s*\n\s*\S/.test(pasted)) return
-    event.preventDefault()
-    add(text.trim() ? `${text}\n${pasted}` : pasted)
   }
   const move = (from: number, to: number) => {
     const next = [...list]
@@ -83,6 +76,10 @@ export function IngredientEditor({ list, foods, bls, onChange }: {
   }
   const index = current ? list.indexOf(current) : -1
   const seasonings = list.filter((ingredient) => isSeasoning(ingredient) && gap(ingredient, foods))
+
+  const unknown = list.filter((ingredient) => !ingredient.ignoreNutrition && !isSeasoning(ingredient) && !foods.has(ingredient.foodId ?? ''))
+  const groups = [...new Set(list.flatMap((entry) => entry.group ?? []))]
+  const withNew = (food: Food | undefined) => (food ? new Map(foods).set(food.id, food) : foods)
 
   return (
     <>
@@ -104,32 +101,37 @@ export function IngredientEditor({ list, foods, bls, onChange }: {
           )
         })}
       </ul>}
-      <div className="feld">
-        <label htmlFor="neue-zutat">{group ? `Zutat hinzufügen, Abschnitt „${group}“` : 'Zutat hinzufügen'}</label>
-        <div className="zeile eng">
-          <textarea
-            id="neue-zutat" className="wachsend" rows={1} value={text} enterKeyHint="done" placeholder="Zum Beispiel 200 g Fusilli"
-            onChange={(event) => setText(event.target.value)} onPaste={paste}
-            onKeyDown={(event: KeyboardEvent) => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); add(text) } }}
-          />
-          <RoundButton label="Zutat hinzufügen" disabled={!text.trim()} onClick={() => add(text)}><Plus /></RoundButton>
+      {unknown.length > 0 && bls !== undefined && (
+        <div className="erinnerung">
+          <span>{unknown.length === 1 ? `Für „${unknown[0].name}“ sind` : `Für ${unknown.length} Zutaten sind`} noch keine Nährwerte hinterlegt.</span>
+          <button type="button" className="knopf knopf--text" onClick={() => { setAssign(true); setOpen(unknown[0].id) }}>Zuordnen</button>
         </div>
-        <p className="leise">Du kannst auch eine ganze Zutatenliste einfügen. Ein Eintrag wie „Für die Soße:“ beginnt einen neuen Abschnitt.</p>
-      </div>
+      )}
       {seasonings.length > 0 && (
         <div className="erinnerung">
           <span>{seasonings.map(({ name }) => name).join(', ')}: macht bei den Kalorien kaum etwas aus.</span>
           <button type="button" className="knopf knopf--text" onClick={() => onChange(list.map((entry) => (seasonings.includes(entry) ? { ...entry, ignoreNutrition: true } : entry)), foods)}>Nicht mitzählen</button>
         </div>
       )}
+      <div className="stapel eng">
+        <button type="button" className="knopf knopf--zweit" onClick={() => setAdding('pick')}><Plus size={21} />Zutat hinzufügen</button>
+        <button type="button" className="knopf knopf--text" onClick={() => setAdding('paste')}><ClipboardPaste size={20} />Ganze Liste einfügen</button>
+      </div>
+      {adding === 'pick' && (
+        <AddIngredientSheet
+          foods={foods} recipes={recipes} bls={bls} group={group} groups={groups} onGroup={setGroup} onClose={() => setAdding(undefined)}
+          onAdd={(ingredient, food) => onChange([...list, { ...ingredient, group: ingredient.group?.trim() || undefined }], withNew(food))}
+        />
+      )}
+      {adding === 'paste' && <PasteSheet onAdd={addLines} onClose={() => setAdding(undefined)} />}
       {current && (
         <IngredientSheet
-          key={current.id} ingredient={current} foods={foods} recipes={recipes} bls={bls ?? undefined}
-          groups={[...new Set(list.flatMap((entry) => entry.group ?? []))]} onClose={() => setOpen(undefined)}
+          key={current.id} ingredient={current} foods={foods} recipes={recipes} bls={bls} assign={assign}
+          groups={groups} onClose={() => { setOpen(undefined); setAssign(false) }}
           onMove={{ up: index > 0 ? () => move(index, index - 1) : undefined, down: index < list.length - 1 ? () => move(index, index + 1) : undefined }}
           onChange={(changed, food) => onChange(
             changed ? list.map((entry) => (entry.id === current.id ? changed : entry)) : list.filter((entry) => entry.id !== current.id),
-            food ? new Map(foods).set(food.id, food) : foods,
+            withNew(food),
           )}
         />
       )}

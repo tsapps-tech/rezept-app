@@ -164,8 +164,11 @@ main { max-width: 680px; margin: 0 auto; padding-top: env(safe-area-inset-top) }
 .schritt > .feld textarea { font-weight: 400 }
 .wertliste div { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0 }
 .wertliste dd { font: 600 1.0625rem/1.4 var(--serif); font-variant-numeric: tabular-nums }
-.treffer .mahlzeit { padding: 8px 0 }
-.treffer li + li { border-top: 1px solid var(--linie) }
+/* Feste Höhe, damit das Blatt beim Tippen und Blättern nicht springt. */
+.auswahl-liste > .zutaten { height: 46dvh; overflow-y: auto; overscroll-behavior: contain }
+.einheiten { display: flex; flex-wrap: wrap; gap: 8px }
+.einheiten button { min-height: 44px; padding: 0 16px; border-radius: var(--rund); background: var(--toenung); font-weight: 600 }
+.einheiten [aria-pressed=true] { background: var(--akzent); color: var(--auf-akzent) }
 
 /* ---------- Tagebuch und Heute ---------- */
 .balken { display: block; height: 8px; border-radius: 4px; background: var(--linie); overflow: hidden }
