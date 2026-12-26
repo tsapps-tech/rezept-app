@@ -7,9 +7,13 @@ import { readText } from './text'
 
 export type { Imported } from './result'
 export { appendText, cleanScan } from './text'
-export { PAGE_MARK, PAGE_SCRIPT } from './page'
 
 export const isInstagram = (url: string | undefined) => !!url && /^https?:\/\/(?:[\w-]+\.)*instagram\.com\//i.test(url)
+/** Adresse der offiziellen Einbettung, die Instagram zum Anzeigen öffentlicher Beiträge anbietet. */
+export function embedAddress(url: string | undefined): string | undefined {
+  const match = isInstagram(url) ? /instagram\.com\/(?:[\w.]+\/)?(p|reels?|tv)\/([\w-]+)/i.exec(url!) : null
+  return match ? `https://www.instagram.com/${match[1].replace('reels', 'reel')}/${match[2]}/embed/captioned/` : undefined
+}
 /** Entfernt Anhänge, mit denen Instagram und andere das Teilen verfolgen. */
 export function cleanLink(url: string): string {
   try {
@@ -41,10 +45,9 @@ function toRecipe(found: Found, kind: Recipe['source']['kind'], originalText?: s
 
 export const importText = (text: string, kind: 'text' | 'image' = 'text') => toRecipe(readText(text), kind, text.trim())
 
-/** Daten des Safari-Kurzbefehls. undefined heißt: Das ist etwas anderes, etwa gewöhnlicher Text. */
-export function importPage(clipboard: string): (Imported & { image?: string }) | undefined {
-  const page = readPage(clipboard)
-  return page && { ...toRecipe(page.found, 'website'), image: page.image }
+export function importPage(url: string, html: string): Imported & { image?: string } {
+  const page = readPage(url, html)
+  return { ...toRecipe(page.found, 'website'), image: page.image }
 }
 
 /** Nur der Link, wenn es sonst nichts zu lesen gibt. */

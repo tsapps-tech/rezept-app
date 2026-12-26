@@ -20,3 +20,9 @@ let review: Imported | undefined
 /** Übergabe an den Editor. Nach einem Neustart ist sie leer, dann geht es zurück zum Einfügen. */
 export const setReview = (next: Imported) => { review = next }
 export const getReview = () => review
+
+let shared: Promise<string> | undefined
+/** Das iPhone gibt die Zwischenablage nur direkt nach einem Tippen frei, deshalb liest schon der Knopf in „Rezepte“. */
+export function startPaste() { shared = navigator.clipboard?.readText() ?? Promise.reject(new Error('Kein Zugriff')); shared.catch(() => {}) }
+export const hasPaste = () => !!shared
+export function takePaste() { const text = shared; shared = undefined; return text }

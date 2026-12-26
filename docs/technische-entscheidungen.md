@@ -21,7 +21,7 @@ Getestet mit Safari 27.3, gestartet vom Home-Bildschirm.
 | Texterkennung | Läuft in etwa 1 Sekunde, Genauigkeit noch nicht bewertet |
 | Start ohne Internet | Klappt |
 
-Noch offen: Haltbarkeit der Daten über Wochen und Import über die Kurzbefehle (Abschnitt 6).
+Noch offen: Haltbarkeit der Daten über Wochen und Import mit echten Links (Abschnitt 6).
 
 ## 3. Datenmodell und Sicherung (26.12.2026)
 
@@ -56,9 +56,10 @@ Der vollständige Plan steht in [datenmodell.md](datenmodell.md).
 
 ## 6. Rezeptimport (26.12.2026)
 
-- **Übergabe über die Zwischenablage:** Das iPhone kann einer Web-App auf dem Home-Bildschirm nichts über „Teilen“ schicken, und ein Link öffnet Safari mit getrenntem Speicher. Deshalb kopieren die Kurzbefehle nur, eingefügt wird in der App.
-- **Instagram:** Der Text kommt vom Bildschirm des Nutzers, per Kopieren oder Bildschirmfoto. Die App ruft Instagram nie selbst ab und braucht kein Passwort. Rezepte, die nur im Video gesprochen werden, lassen sich nicht lesen.
-- **Webseiten:** Ein Skript im Kurzbefehl liest die geöffnete Safari-Seite (`PAGE_SCRIPT` in `src/import/page.ts`). Es liefert Rohdaten, ausgewertet wird in der App. Einmal eingerichtete Skripte lassen sich nicht aktualisieren, deshalb muss `readPage` alte Fassungen weiter verstehen.
+- **Ein Weg für alles:** Link kopieren, in der App einfügen. Tim möchte weder Kurzbefehle noch Bildschirmfotos als Hauptweg. Bilder lassen sich weiterhin lesen.
+- **Webseiten:** Browser dürfen fremde Seiten nicht direkt lesen. Klappt der direkte Weg nicht, holt der kostenlose Dienst [cors.dev](https://cors.dev/docs) die öffentliche Seite. Er erfährt nur ihre Adresse. Fällt er aus, genügt eine geänderte Zeile in `src/import/load.ts`, oder ein eigener kostenloser Cloudflare Worker.
+- **Instagram:** Automatisches Auslesen verbieten die Nutzungsbedingungen (4.2), die offizielle Einbettung (oEmbed) darf nur anzeigen. Deshalb zeigt die App den Beitrag in dieser Einbettung, und der Nutzer kopiert den Text selbst. `canLoad` verhindert, dass Instagram und ähnliche Dienste je abgerufen werden. Private Beiträge und nur gesprochene Rezepte gehen nicht.
+- **Teilen-Menü:** Das iPhone kann einer Web-App nichts direkt schicken. Mit einem Kurzbefehl ginge es über die Zwischenablage, ein Entwurf steht in Commit 295a6a0. Auch eine echte iPhone-App bekäme von Instagram nur den Link.
 - **Auswertung mit festen Regeln, ohne KI:** Fehlendes bleibt leer. Nährwerte gelten nur, wenn „pro Portion“ dabeisteht, sonst landen sie in der Notiz.
 - **Kontrolle:** Jeder Import öffnet den Editor. Gespeichert wird erst dort. Nur ein gemerkter Link wird sofort als Entwurf (`draft`) gespeichert.
 - **Texterkennung:** Tesseract.js mit eigenen Dateien (5 MB). Sie werden bei der ersten Benutzung geladen und bleiben dann offline verfügbar.

@@ -3,11 +3,8 @@ import type { Found } from './result'
 import { readText } from './text'
 import { readServings } from './values'
 
-/** Beginn der Daten, die der Kurzbefehl in die Zwischenablage legt. */
-export const PAGE_MARK = 'REZEPT-APP-SEITE '
-
-/** Inhalt einer Webseite, wie ihn das Skript im Kurzbefehl liefert. */
-interface Page { url: string; title: string; data: string[]; text: string; image?: string }
+/** Was von einer Webseite gebraucht wird. image ist eine Adresse oder das Foto selbst. */
+interface Page { title: string; data: string[]; text: string; image?: string }
 
 const ENTITIES: Record<string, string> = {
   amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', auml: 'ä', ouml: 'ö', uuml: 'ü', Auml: 'Ä', Ouml: 'Ö', Uuml: 'Ü',
@@ -85,18 +82,37 @@ function parseData(text: string): unknown {
   try { return JSON.parse(text.replace(/[\u0000-\u001f]+/g, ' ')) } catch { return undefined }
 }
 
-const isWebLink = (value: unknown): value is string => typeof value === 'string' && /^https?:\/\//i.test(value)
+/** Ältere Seiten sind nicht in UTF-8 gespeichert und nennen ihren Zeichensatz am Anfang. */
+export function decodePage(bytes: Uint8Array, header?: string | null): string {
+  const pattern = /charset\s*=\s*["']?([\w-]+)/i
+  const charset = pattern.exec(header ?? '')?.[1] ?? pattern.exec(new TextDecoder('latin1').decode(bytes.subarray(0, 4000)))?.[1]
+  try { return new TextDecoder(charset ?? 'utf-8').decode(bytes) } catch { return new TextDecoder().decode(bytes) }
+}
 
-export function readPage(clipboard: string): { found: Found; image?: string } | undefined {
-  if (!clipboard.startsWith(PAGE_MARK)) return undefined
-  const page = parseData(clipboard.slice(PAGE_MARK.length)) as Partial<Page> | undefined
-  if (!isNode(page)) return undefined
-  const url = isWebLink(page.url) ? page.url : undefined
-  const image = typeof page.image === 'string' && page.image.startsWith('data:image/') ? page.image : undefined
-  const recipe = list(page.data).map((text) => findRecipe(parseData(String(text)))).find(Boolean)
+function readSource(html: string): Page {
+  const metas = html.match(/<meta\b[^>]*>/gi) ?? []
+  const meta = (name: string) => {
+    const tag = metas.find((entry) => new RegExp(`(?:property|name)\\s*=\\s*["']?${name}["'\\s>]`, 'i').test(entry))
+    const match = tag && /\bcontent\s*=\s*(?:"([^"]*)"|'([^']*)')/i.exec(tag)
+    return match ? plain(match[1] ?? match[2]) : ''
+  }
+  const body = html.replace(/<(script|style|noscript|svg|nav|header|footer|head)\b[\s\S]*?<\/\1>/gi, '\n').replace(/<!--[\s\S]*?-->/g, '')
+  return {
+    title: meta('og:title') || plain(/<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1]),
+    data: [...html.matchAll(/<script\b[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)].map((match) => match[1]),
+    text: plain((/<main\b[\s\S]*<\/main>/i.exec(body)?.[0] ?? body).replace(/<\/(?:h\d|tr|section|article|ul|ol)>/gi, '\n')).slice(0, 20000),
+    image: meta('og:image'),
+  }
+}
+
+/** Liest das Rezept aus dem Quelltext einer Webseite. */
+export function readPage(url: string, html: string): { found: Found; image?: string } {
+  const page = readSource(html)
+  const image = page.image && URL.canParse(page.image, url) ? new URL(page.image, url).href : undefined
+  const recipe = page.data.map((text) => findRecipe(parseData(text))).find(Boolean)
   if (!recipe) {
     // Ohne maschinenlesbares Rezept bleibt der sichtbare Text der Seite.
-    const found = readText(String(page.text ?? ''))
+    const found = readText(page.text)
     return { found: { ...found, title: plain(page.title) || found.title, url }, image }
   }
   const prepMinutes = isoMinutes(recipe.prepTime)
@@ -115,29 +131,3 @@ export function readPage(clipboard: string): { found: Found; image?: string } | 
     },
   }
 }
-
-/**
- * Skript für die Aktion „JavaScript auf Webseite ausführen“. Es liest nur die gerade geöffnete Seite und
- * bleibt absichtlich klein: Einmal auf dem iPhone eingerichtet, lässt es sich nicht von hier aus erneuern.
- */
-export const PAGE_SCRIPT = `(async () => {
-  const meta = (name) => document.querySelector('meta[property="' + name + '"]')?.content;
-  const page = {
-    url: location.href,
-    title: meta('og:title') || document.title,
-    data: [...document.querySelectorAll('script[type="application/ld+json"]')].map((s) => s.textContent).filter((t) => t.includes('Recipe')),
-    text: (document.querySelector('[itemtype*="schema.org/Recipe"]') || document.querySelector('main') || document.body).innerText.slice(0, 20000)
-  };
-  const photo = async () => {
-    const answer = await fetch(meta('og:image'), { credentials: 'omit' });
-    const bitmap = await createImageBitmap(await answer.blob());
-    const scale = Math.min(1, 1200 / Math.max(bitmap.width, bitmap.height));
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.round(bitmap.width * scale);
-    canvas.height = Math.round(bitmap.height * scale);
-    canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    page.image = canvas.toDataURL('image/jpeg', 0.8);
-  };
-  await Promise.race([photo().catch(() => {}), new Promise((done) => setTimeout(done, 2500))]);
-  completion('${PAGE_MARK}' + JSON.stringify(page));
-})();`
