@@ -4,7 +4,7 @@ import { isDay } from '../data/days'
 import { recipePerServing } from '../data/nutrition'
 import { logAgain, logRecipe, openPlan, recentEntries } from '../data/store'
 import type { Meal, PlanEntry, Recipe } from '../data/types'
-import { dayName, known, MEAL_NAME, mealNow, MEALS, number, portions, TO_MEAL } from '../format'
+import { dayName, MEAL_NAME, mealNow, MEALS, number, portions, roughText, TO_MEAL } from '../format'
 import { useLibrary, useLive, useToday } from '../live'
 import { back } from '../router'
 import { notify, Photo, RoundButton } from '../ui'
@@ -44,7 +44,7 @@ export function Add({ params }: { params: string[] }) {
         <button className="mahlzeit" onClick={() => setSheet({ recipe })}>
           <Photo recipe={recipe} />
           <span className="mahlzeit-text"><b>{recipe.title}</b><span className="leise">{portions(1)}</span></span>
-          <span className="zahl klein">{known(kcal) ? number(kcal!.amount) : '–'}</span>
+          <span className="zahl klein">{roughText(kcal, number)}</span>
         </button>
         <RoundButton label={`${recipe.title} eintragen`} disabled={busy} onClick={() => void log(() => logRecipe(recipe, 1, target))}><Plus /></RoundButton>
       </div>

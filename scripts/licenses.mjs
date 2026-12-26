@@ -7,5 +7,5 @@ const texts = packages.map((name) => {
   if (!file) throw new Error(`Lizenztext von ${name} fehlt`)
   return `${name}\n\n${readFileSync(`node_modules/${name}/${file}`, 'utf8').trim()}`
 })
-texts.push(readFileSync('src/fonts/LIZENZ.txt', 'utf8').trim())
+texts.push(readFileSync('src/fonts/LIZENZ.txt', 'utf8').trim(), readFileSync('public/zutaten/LIZENZ.txt', 'utf8').trim())
 writeFileSync('public/lizenzen.txt', texts.join(`\n\n${'='.repeat(60)}\n\n`) + '\n')

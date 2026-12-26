@@ -9,6 +9,7 @@ import type {
 export const db = createDb()
 
 interface Records {
+  foods: Food
   recipes: Recipe
   images: Image
   diary: DiaryEntry
@@ -16,7 +17,7 @@ interface Records {
   goals: Goal
   plan: PlanEntry
 }
-type Change = { [K in keyof Records]: [K, Records[K]] }[keyof Records]
+export type Change = { [K in keyof Records]: [K, Records[K]] }[keyof Records]
 
 /** Zeitpunkt der ersten Änderung, die in keiner Sicherung steckt. */
 const UNSAVED_SINCE = 'ungesichertSeit'
