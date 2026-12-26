@@ -22,3 +22,12 @@ Getestet mit Safari 27.3, gestartet vom Home-Bildschirm.
 | Start ohne Internet | Klappt |
 
 Noch offen: Haltbarkeit der Daten über Wochen und Import von Rezept-Webseiten über einen Kurzbefehl.
+
+## 3. Datenmodell und Sicherung (26.12.2026)
+
+Der vollständige Plan steht in [datenmodell.md](datenmodell.md).
+
+- **Tagebuch:** Jeder Eintrag enthält eine Kopie der damaligen Nährwerte. Spätere Änderungen an Rezepten oder Lebensmitteln wirken nicht zurück.
+- **Nährwerte:** Unbekannte Werte zählen nie als 0. Geschätztes bleibt bis in die Tagessumme gekennzeichnet.
+- **Lebensmittel:** Grundlage sind Bundeslebensmittelschlüssel 4.0 (CC BY 4.0) und Open Food Facts (ODbL), beide kostenlos mit Namensnennung.
+- **Sicherung:** Eine ZIP-Datei mit Daten und Fotos gehört in die erste Version.
