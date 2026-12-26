@@ -1,9 +1,6 @@
-import { ChevronLeft, Download } from 'lucide-react'
+import { ChevronLeft } from 'lucide-react'
 import { back } from '../router'
 import { RoundButton } from '../ui'
-
-/** Vollständige Adresse, damit der Link auch aus der App auf dem Home-Bildschirm in Safari aufgeht. */
-const SHORTCUT = new URL('An-Rezept-App.shortcut', document.baseURI).href
 
 export function ImportSetup() {
   return (
@@ -11,27 +8,40 @@ export function ImportSetup() {
       <header className="kopf">
         <div><RoundButton label="Zurück" onClick={() => back('rezept-import')}><ChevronLeft /></RoundButton></div>
         <h1 className="titel">Rezepte direkt teilen</h1>
-        <p>Danach steht im Teilen-Menü deines iPhones „An Rezept-App“, in Instagram und in jedem Browser.</p>
+        <p>Richte einmal zwei Kurzbefehle ein. Danach stehen sie im Teilen-Menü deines iPhones.</p>
       </header>
       <div className="inhalt">
         <section className="stapel">
-          <h2 className="abschnitt">Einmal einrichten</h2>
+          <h2 className="abschnitt">Für Instagram</h2>
           <ol className="anleitung">
-            <li>Lade den Kurzbefehl und öffne die Datei. Die App „Kurzbefehle“ geht auf.
-              <a className="knopf knopf--klein" href={SHORTCUT} target="_blank" rel="noopener"><Download size={20} />Kurzbefehl laden</a>
-            </li>
-            <li>Tippe dort auf „Kurzbefehl hinzufügen“.</li>
+            <li>Öffne die App „Kurzbefehle“ und tippe auf das Plus.</li>
+            <li>Suche nacheinander diese Aktionen und tippe sie an: <b>Warten</b>, <b>Bildschirmfoto aufnehmen</b>, <b>Text aus Bild extrahieren</b>, <b>In Zwischenablage kopieren</b>.</li>
+            <li>Tippe auf das Info-Zeichen und schalte „Im Share-Sheet anzeigen“ ein.</li>
+            <li>Nenne ihn <b>Instagram-Rezept</b> und tippe auf „Fertig“.</li>
           </ol>
-        </section>
-        <section className="stapel">
-          <h2 className="abschnitt">So teilst du</h2>
+          <h3 className="karten-titel">So teilst du</h3>
           <ol className="anleitung">
-            <li>In Instagram: Tippe zuerst auf „mehr“, damit der ganze Text zu sehen ist. Auf Webseiten ist das nicht nötig.</li>
-            <li>Tippe auf „Teilen“ und wähle <b>An Rezept-App</b>. In Instagram findest du das iPhone-Menü ganz rechts unter „Mehr“ oder „Teilen auf“.</li>
+            <li>Tippe im Beitrag auf „mehr“, damit der ganze Text zu sehen ist.</li>
+            <li>Tippe auf „Teilen“, öffne dort das Teilen-Menü des iPhones und wähle <b>Instagram-Rezept</b>.</li>
             <li>Öffne diese App und tippe bei „Rezepte“ auf <b>Geteiltes Rezept einfügen</b>.</li>
           </ol>
-          <p className="leise">Beim ersten Mal fragt das iPhone mehrmals nach Erlaubnis. Instagram gibt beim Teilen nur den Link weiter, deshalb liest der Kurzbefehl den Text vom Bildschirm. Rezepte, die nur im Video gesprochen werden, lassen sich nicht auslesen.</p>
+          <p className="leise">Instagram gibt beim Teilen nur den Link weiter, deshalb liest der Kurzbefehl den Text vom Bildschirm. Ist der Text länger, scrolle weiter, teile noch einmal und füge den nächsten Teil dazu. Rezepte, die nur im Video gesprochen werden, lassen sich nicht auslesen.</p>
         </section>
+        <section className="stapel">
+          <h2 className="abschnitt">Für Webseiten</h2>
+          <ol className="anleitung">
+            <li>Lege in „Kurzbefehle“ einen neuen an. Schalte beim Info-Zeichen „Im Share-Sheet anzeigen“ ein.</li>
+            <li>Füge <b>Inhalte von URL abrufen</b> hinzu. Tippe darin auf „URL“ und wähle „Kurzbefehleingabe“.</li>
+            <li>Suche nach <b>Base64</b> und füge die Aktion zum Codieren hinzu, danach <b>In Zwischenablage kopieren</b>.</li>
+            <li>Nenne ihn <b>Webseiten-Rezept</b> und tippe auf „Fertig“.</li>
+          </ol>
+          <h3 className="karten-titel">So teilst du</h3>
+          <ol className="anleitung">
+            <li>Tippe auf der Rezeptseite auf „Teilen“ und wähle <b>Webseiten-Rezept</b>.</li>
+            <li>Öffne diese App und tippe bei „Rezepte“ auf <b>Geteiltes Rezept einfügen</b>.</li>
+          </ol>
+        </section>
+        <p className="leise">Beim ersten Mal fragt das iPhone nach Erlaubnis.</p>
       </div>
     </>
   )

@@ -190,3 +190,11 @@ test('Einbettung nur für Instagram-Beiträge', () => {
   expect(embedAddress('https://www.instagram.com/lea/')).toBeUndefined()
   expect(embedAddress('https://boese.de/instagram.com/p/abc/')).toBeUndefined()
 })
+
+test('Quelltext ohne Kennzeichen aus einem selbst gebauten Kurzbefehl', () => {
+  const html = '<!doctype html><head><link rel="canonical" href="https://beispiel.de/kuchen"></head><main><h2>Zutaten</h2><p>300 g Mehl</p><h2>Zubereitung</h2><p>Alles verrühren und bei 180 Grad backen, bis der Kuchen goldbraun ist.</p></main>'
+  const result = importPage(source(html).split('\n')[1])!
+  expect(result.recipe.source.url).toBe('https://beispiel.de/kuchen')
+  expect(names(result)).toEqual(['Mehl'])
+  expect(importPage('Pfannkuchen\n' + '200 g Mehl, 3 Eier und Milch. '.repeat(20))).toBeUndefined()
+})

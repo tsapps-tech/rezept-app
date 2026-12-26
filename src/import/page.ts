@@ -118,8 +118,9 @@ function readSource(url: string | undefined, html: string): Page {
     return match ? plain(match[1] ?? match[2]) : ''
   }
   const body = html.replace(/<(script|style|noscript|svg|nav|header|footer|head)\b[\s\S]*?<\/\1>/gi, '\n').replace(/<!--[\s\S]*?-->/g, '')
+  const canonical = (html.match(/<link\b[^>]*>/gi) ?? []).find((tag) => /rel\s*=\s*["']?canonical/i.test(tag))
   return {
-    url: url ?? '',
+    url: url ?? (plain(/\bhref\s*=\s*["']([^"']+)/i.exec(canonical ?? '')?.[1]) || meta('og:url')),
     title: meta('og:title') || plain(/<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1]),
     data: [...html.matchAll(/<script\b[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)].map((match) => match[1]),
     text: plain((/<main\b[\s\S]*<\/main>/i.exec(body)?.[0] ?? body).replace(/<\/(?:h\d|tr|section|article|ul|ol)>/gi, '\n')).slice(0, 20000),
@@ -128,7 +129,9 @@ function readSource(url: string | undefined, html: string): Page {
 }
 
 export function readPage(clipboard: string): { found: Found; image?: string } | undefined {
-  const source = splitShared(clipboard, SOURCE_MARK)
+  // Ein selbst gebauter Kurzbefehl liefert nur Base64. „<“ am Anfang einer Seite ergibt dort immer „P“.
+  const bareSource = /^\s*(?:77u\/)?[PCDIg][\w+/=\s]{200,}$/.test(clipboard)
+  const source = splitShared(clipboard, SOURCE_MARK) ?? (bareSource ? { url: undefined, rest: clipboard } : undefined)
   let page: Partial<Page> | undefined
   try {
     page = source ? readSource(source.url, decodePage(source.rest))

@@ -161,8 +161,8 @@ export function Import({ id }: { id?: Id }) {
           {link && <div className="stapel eng" role="status">
             <h2 className="karten-titel">Das ist nur ein Link</h2>
             <p>{isInstagram(link)
-              ? 'Instagram gibt beim Kopieren nur den Link weiter. Teile den Beitrag in Instagram mit „An Rezept-App“, dann kommt der Text mit. Oder kopiere den Text unten und füge ihn hier dazu, der Link bleibt erhalten.'
-              : 'Öffne die Seite, tippe dort auf „Teilen“ und wähle „An Rezept-App“. Oder kopiere den Rezepttext und füge ihn hier dazu.'}</p>
+              ? 'Instagram gibt beim Kopieren nur den Link weiter. Teile den Beitrag in Instagram mit dem Kurzbefehl, dann kommt der Text mit. Einrichten kannst du ihn unten bei „Direkt teilen“. Oder kopiere den Text unten und füge ihn hier dazu, der Link bleibt erhalten.'
+              : 'Öffne die Seite, tippe dort auf „Teilen“ und wähle deinen Kurzbefehl für Webseiten. Oder kopiere den Rezepttext und füge ihn hier dazu.'}</p>
             <a className="knopf knopf--zweit" href={link} target="_blank" rel="noopener noreferrer">{isInstagram(link) ? 'Beitrag öffnen' : 'Seite öffnen'}</a>
             {!target && <button className="knopf knopf--text" disabled={saving} onClick={() => void keepLink()}><Link2 size={20} />Nur den Link merken</button>}
           </div>}
