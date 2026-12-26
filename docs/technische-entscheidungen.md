@@ -31,3 +31,14 @@ Der vollständige Plan steht in [datenmodell.md](datenmodell.md).
 - **Nährwerte:** Unbekannte Werte zählen nie als 0. Geschätztes bleibt bis in die Tagessumme gekennzeichnet.
 - **Lebensmittel:** Grundlage sind Bundeslebensmittelschlüssel 4.0 (CC BY 4.0) und Open Food Facts (ODbL), beide kostenlos mit Namensnennung.
 - **Sicherung:** Eine ZIP-Datei mit Daten und Fotos gehört in die erste Version.
+
+## 4. Grundgerüst (26.12.2026)
+
+- **Umfang:** Heute, Rezepte, Tagebuch, Plan, Verlauf, Ziele und Sicherung arbeiten mit echten Eingaben. Beispieldaten gibt es nicht. Zutaten, Kochmodus, Import, Barcode, Lebensmittelsuche und Einkaufsliste kommen später.
+- **Navigation:** Eigener kleiner Router über den Adressteil nach `#`, weil GitHub Pages nur eine Seite ausliefert. Beim Öffnen eines Rezepts wächst das Foto aus der Karte (View Transitions).
+- **Rezepte im Speicher:** Alle Rezepte werden beim Start geladen, Fotos erst bei Bedarf. Das ist bei einigen hundert Rezepten unproblematisch.
+- **Darstellung (Hell/Dunkel):** Liegt in `localStorage` statt in der Datenbank, damit die Farben vor dem ersten Bild stimmen. Sie ist deshalb nicht in der Sicherung.
+- **Sicherung in zwei Schritten:** Erst Datei erstellen, dann speichern. Das iPhone erlaubt den Teilen-Dialog nur direkt nach einem Tippen.
+- **Barcode und Texterkennung:** `src/scanner.ts` und `src/ocr.ts` sind auf dem iPhone geprüft, aber noch nicht eingebunden. Vor dem Einbau der Texterkennung `scripts/copy-ocr.mjs` wieder in `dev` und `build` aufnehmen.
+- **Neue Bausteine:** fflate (MIT), lucide-react (ISC). Nur zum Testen: vitest (MIT), fake-indexeddb (Apache 2.0).
+- **Voraussetzung:** Safari ab 17.5, Chrome und Edge ab 123, Firefox ab 125 wegen `light-dark()` und Popover.

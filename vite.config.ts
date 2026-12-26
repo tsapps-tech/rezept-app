@@ -31,4 +31,9 @@ export default defineConfig({
   // Relative Pfade: funktioniert unter jeder Adresse, auch in einem Unterordner von GitHub Pages.
   base: './',
   plugins: [react(), offlineFiles()],
+  // Ältere Ziele würden light-dark() ersetzen, dann wirkt die Einstellung „Hell/Dunkel“ in der App nicht.
+  build: { cssTarget: ['safari17.5', 'chrome123', 'edge123', 'firefox125'] },
+  define: {
+    __BUILD__: JSON.stringify(new Date().toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Berlin' })),
+  },
 })
